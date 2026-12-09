@@ -6,7 +6,172 @@
     <atom:link href="https://eng-zakaria.github.io/Portfolio/feed.xml" rel="self" type="application/rss+xml"/>
     <description>Practical, production-tested writing on data engineering, data quality, and the data layer behind AI.</description>
     <language>en</language>
-    <lastBuildDate>Mon, 09 Nov 2026 09:00:00 +0200</lastBuildDate>
+    <lastBuildDate>Wed, 09 Dec 2026 09:00:00 +0200</lastBuildDate>
+    <item>
+      <title>Moving two years of customer events between platforms without losing one</title>
+      <link>https://eng-zakaria.github.io/Portfolio/articles/moving-two-years-of-events.html</link>
+      <guid isPermaLink="true">https://eng-zakaria.github.io/Portfolio/articles/moving-two-years-of-events.html</guid>
+      <pubDate>Wed, 09 Dec 2026 09:00:00 +0200</pubDate>
+      <description>How I moved Waffarha&#x27;s engagement history from MoEngage to CleverTap: a backup tool that checks every day against the source&#x27;s own count, a mapping check run event by event, and a read-back that proves the data landed exactly as sent.</description>
+      <category>Data Engineering</category><category>Data Quality</category><category>Migration</category>
+      <content:encoded><![CDATA[<p>Evidence: production data, Waffarha. The migration is verified end to end on CleverTap&rsquo;s test project;
+the backups and the daily ClickHouse load are running. <a href="../projects/engagement-migration.html">Case study</a>.</p>
+<p>Waffarha moved its customer-engagement platform, the system that records what people do in the app
+and sends them push, email and in-app messages, from MoEngage to CleverTap. The new platform was easy to
+switch on. The hard part was the history: two years of views, searches, carts, orders and payments that
+the recommender, the analysts and the marketing team all depend on.</p>
+<p>This post covers the three things that made the move trustworthy. Each check compares against the
+source system&rsquo;s own numbers, nothing is ever written back to the source, and nothing counts as done
+until it has been read back from the target.</p>
+<h2 id="the-problem-most-of-the-history-wasnt-in-a-file">The problem: most of the history wasn&rsquo;t in a file<a class="h-anchor" href="#the-problem-most-of-the-history-wasnt-in-a-file" title="Permanent link">#</a></h2>
+<p>The first job was to measure what there was. MoEngage&rsquo;s analytics API still answered daily counts going
+back to November 2024: <strong>4.07B events across 221 event types</strong>. Our raw export, newline-delimited JSON
+files on Google Cloud Storage, covered only February to September 2026 and had a three-week gap. Set
+against the daily counts, the files held about <strong>35%</strong> of the history.</p>
+<p>Three more findings shaped the plan:</p>
+<ul>
+<li><strong>The files were mostly not about customers.</strong> In one sample hour of 1.41M lines, 93% were campaign
+  delivery events (notification received, sent, and so on). Customer actions were 6.6%.</li>
+<li><strong>There was no backfill.</strong> The export only sends events created after it was switched on.</li>
+<li><strong>The history was shrinking.</strong> The analytics window rolls forward, so the oldest day becomes
+  unavailable every day. Any day not saved soon was gone.</li>
+</ul>
+<p>So the plan had two paths: convert what was already in files, and pull the rest out through the
+analytics API while it still existed.</p>
+<h2 id="piece-1-a-backup-tool-that-checks-itself">Piece 1: a backup tool that checks itself<a class="h-anchor" href="#piece-1-a-backup-tool-that-checks-itself" title="Permanent link">#</a></h2>
+<p>The analytics API doesn&rsquo;t return raw events. It returns <strong>daily counts grouped by up to four fields</strong>.
+That is enough to rebuild what matters: group <code>successful_order</code> by order ID, device, offer and amount,
+and every order comes back as its own row.</p>
+<p>I built the MoEngage Saver, a small read-only Windows app that saves one month at a time to disk and,
+optionally, to Google Cloud. You pick a month and the data sets you want, then press Start. You can pause
+and resume it whenever you like. Background runs get their own status window, because a full month of
+offer views takes about three hours.</p>
+<p>Three of the API&rsquo;s limits needed engineering around:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>What breaks</th>
+<th>What the Saver does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>At most 10,000 rows per query</td>
+<td>A busy day of offer views is silently cut short</td>
+<td>Split the day into non-overlapping groups by the first characters of the device ID, so daily totals are still a plain sum</td>
+</tr>
+<tr>
+<td>Number fields read as text</td>
+<td>MoEngage <strong>silently drops</strong> the events whose value doesn&rsquo;t parse</td>
+<td>Request order IDs and amounts as numbers, always</td>
+</tr>
+<tr>
+<td>No time finer than the hour</td>
+<td>Order times are lost</td>
+<td>Pull each order&rsquo;s own placement time as a field, joined back by order ID</td>
+</tr>
+</tbody>
+</table></div>
+<p>The second row is the one I&rsquo;d warn anyone about. Nothing fails. You just get fewer rows, and the only way
+to notice is to compare against an independent count.</p>
+<p>That comparison is built in. After each month, the Saver asks MoEngage for its own daily total of every
+event and compares it with the rows it saved:</p>
+<div class="hl"><pre><span></span><code><span class="c1"># For each saved day: add up the `count` column, then compare with MoEngage's own daily total.</span>
+<span class="n">saved</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">day_rows</span><span class="p">)</span>
+<span class="n">source</span> <span class="o">=</span> <span class="n">moengage_daily_total</span><span class="p">[</span><span class="n">day</span><span class="p">]</span>
+<span class="n">ok</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">saved</span> <span class="o">-</span> <span class="n">source</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mf">0.005</span> <span class="o">*</span> <span class="n">source</span><span class="p">)</span>   <span class="c1"># within 0.5%, or 2 events on a quiet day</span>
+</code></pre></div>
+
+<p>A failed day is listed by name, not hidden inside a monthly total. You delete that day&rsquo;s file and press
+Start again.</p>
+<div class="admonition note">
+<p class="admonition-title">Parallelism is a property of the source, not the client</p>
+<p>Eight parallel queries pulled a month in about three hours; sixteen was about 1.6x faster with no
+errors. What matters is the total number of queries hitting MoEngage at once. Adding more PCs or
+accounts doesn&rsquo;t raise that limit.</p>
+</div>
+<h2 id="piece-2-convert-then-prove-it-event-by-event">Piece 2: convert, then prove it, event by event<a class="h-anchor" href="#piece-2-convert-then-prove-it-event-by-event" title="Permanent link">#</a></h2>
+<p>Copying the data isn&rsquo;t enough. It has to look native in CleverTap, so dashboards, segments and
+campaigns built there treat old and new events the same way. That means CleverTap&rsquo;s event names from the
+tracking plan, a <code>Charged</code> event for every payment (CleverTap&rsquo;s revenue event), and no duplicates.</p>
+<p>The converter maps every MoEngage event name through the tracking sheet, joins devices to users, and
+adds the <code>Charged</code> events. Before anything was uploaded, I checked it the way an auditor would, against
+5.07M raw events from six different months:</p>
+<ul>
+<li><strong>Mapping, name by name.</strong> 147 event names appeared. 63 migrate under the sheet&rsquo;s CleverTap name,
+  each user event written exactly once. 42 that the sheet drops write nothing. That&rsquo;s <strong>105 behaving as
+  specified, 0 mismatches</strong>. The remaining 42 are MoEngage&rsquo;s own system and campaign events (4.17M of
+  them), which the sheet doesn&rsquo;t cover and which are left out on purpose.</li>
+<li><strong>Payments stay whole.</strong> 100% of orders and bill payments carry their amount, and every payment has
+  its <code>Charged</code>.</li>
+<li><strong>No duplicate revenue.</strong> Across 276,369 <code>Charged</code> events from every output there were <strong>0
+  duplicates</strong>, but only after the dedup key included the country. The same order ID can exist in two
+  countries, and without the country in the key, real orders would have been merged.</li>
+</ul>
+<h2 id="piece-3-it-isnt-migrated-until-you-read-it-back">Piece 3: it isn&rsquo;t migrated until you read it back<a class="h-anchor" href="#piece-3-it-isnt-migrated-until-you-read-it-back" title="Permanent link">#</a></h2>
+<p>A <code>200 OK</code> from an upload API means &ldquo;received&rdquo;, not &ldquo;stored as you meant it&rdquo;. So every test upload was
+followed by pulling the same records back out of CleverTap and comparing them field by field.</p>
+<ul>
+<li>A dry run, then a real upload of <strong>23,568 records and 7,400 profiles: 0 rejected</strong>.</li>
+<li>Events dated as far back as November 2024 were accepted. Back-dated data is a common reason imports get
+  refused.</li>
+<li>Read-back: <strong>1,917 of 1,917</strong> records in the check window came back with every property identical.</li>
+</ul>
+<p>Timing mattered. Ten minutes after the upload, 41 records were still processing; after about thirty
+minutes, all were there. In a separate Saver sample, 3 of 2,483 records were accepted but never stored,
+and all 3 arrived when sent again. Without the read-back, those would have been silent losses. So the
+read-back tool re-sends anything missing, and the uploader is safe to re-run after a crash.</p>
+<h2 id="after-the-move-keep-the-new-platform-queryable">After the move: keep the new platform queryable<a class="h-anchor" href="#after-the-move-keep-the-new-platform-queryable" title="Permanent link">#</a></h2>
+<p>Once events flow into CleverTap, the team still needs them next to the rest of the warehouse. A small
+daily pipeline copies everything CleverTap&rsquo;s included REST API exposes into ClickHouse: events, profile
+snapshots, message reports, campaigns and the event schema. No paid export is involved.</p>
+<div class="hl"><pre><span></span><code><span class="c1">-- Abridged: the real table also keeps device, platform, session and profile columns.</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">events</span>
+<span class="p">(</span>
+<span class="w">    </span><span class="n">event_day</span><span class="w">   </span><span class="nb">Date</span><span class="p">,</span><span class="w">                         </span><span class="c1">-- Cairo day of ts</span>
+<span class="w">    </span><span class="n">event_name</span><span class="w">  </span><span class="n">LowCardinality</span><span class="p">(</span><span class="n">String</span><span class="p">),</span>
+<span class="w">    </span><span class="n">ts</span><span class="w">          </span><span class="n">DateTime</span><span class="p">(</span><span class="s1">'Africa/Cairo'</span><span class="p">),</span>
+<span class="w">    </span><span class="k">identity</span><span class="w">    </span><span class="n">String</span><span class="p">,</span>
+<span class="w">    </span><span class="n">country</span><span class="w">     </span><span class="n">LowCardinality</span><span class="p">(</span><span class="n">String</span><span class="p">),</span>
+<span class="w">    </span><span class="n">props</span><span class="w">       </span><span class="k">Map</span><span class="p">(</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="p">),</span><span class="w">          </span><span class="c1">-- every event property, values as text</span>
+<span class="w">    </span><span class="n">event_props</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">CODEC</span><span class="p">(</span><span class="n">ZSTD</span><span class="p">(</span><span class="mi">3</span><span class="p">)),</span><span class="w">        </span><span class="c1">-- the same properties as JSON, original types</span>
+<span class="w">    </span><span class="n">raw</span><span class="w">         </span><span class="n">String</span><span class="w"> </span><span class="n">CODEC</span><span class="p">(</span><span class="n">ZSTD</span><span class="p">(</span><span class="mi">3</span><span class="p">)),</span><span class="w">        </span><span class="c1">-- the full API record, kept for replays</span>
+<span class="w">    </span><span class="n">pulled_at</span><span class="w">   </span><span class="n">DateTime</span><span class="p">(</span><span class="s1">'UTC'</span><span class="p">)</span>
+<span class="p">)</span>
+<span class="n">ENGINE</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MergeTree</span>
+<span class="n">PARTITION</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">event_day</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="p">(</span><span class="n">event_name</span><span class="p">,</span><span class="w"> </span><span class="n">event_day</span><span class="p">,</span><span class="w"> </span><span class="k">identity</span><span class="p">,</span><span class="w"> </span><span class="n">ts</span><span class="p">);</span>
+</code></pre></div>
+
+<p>The same habits carry over. A <code>load_log</code> table records CleverTap&rsquo;s own count for every event and day
+next to the rows pulled and the rows stored. The event list is read from the daily schema snapshot, so a
+new event is picked up without a code change. Each run also reloads the day before yesterday, because
+events reach CleverTap 10 to 30 minutes late.</p>
+<div class="admonition warning">
+<p class="admonition-title">The bug that partitioning invited</p>
+<p>Reloads replace a whole day&rsquo;s partition. A run limited to a few events once replaced each day with a
+stage holding only those events, and every other event&rsquo;s rows for those days disappeared: 1,894 rows on
+the test project. The fix copies the untouched events into the stage before the swap. The <code>load_log</code>
+is what made the loss visible.</p>
+</div>
+<h2 id="what-id-keep">What I&rsquo;d keep<a class="h-anchor" href="#what-id-keep" title="Permanent link">#</a></h2>
+<ul>
+<li><strong>Compare against the source&rsquo;s own numbers.</strong> A total you computed yourself can only agree with itself.</li>
+<li><strong>Name the failed day.</strong> A pass rate hides the day you need to re-pull.</li>
+<li><strong>Read back before you call it done.</strong> &ldquo;Accepted&rdquo; and &ldquo;stored&rdquo; are different claims.</li>
+<li><strong>Read-only by default.</strong> None of these tools can change or delete anything in either platform, and
+  that made it safe to run them in the background for days.</li>
+</ul>
+<h2 id="whats-next">What&rsquo;s next<a class="h-anchor" href="#whats-next" title="Permanent link">#</a></h2>
+<p>The same checks now have to run at full size on the live project: every month the Saver has backed up,
+reconciled again after conversion and read back after upload. The history it recovered has already been
+used. Carts and orders from the backups went into the retrained
+<a href="../projects/waffarha-recommender.html">recommender</a>, which now learns from 2.84M users&rsquo; history.</p>
+<hr>
+<p><em>Planning a platform migration of your own? I&rsquo;m happy to compare notes on reconciliation.
+<a href="../index.html#contact">Get in touch</a>.</em></p>]]></content:encoded>
+    </item>
     <item>
       <title>Mining Ethereum with the University of Zurich</title>
       <link>https://eng-zakaria.github.io/Portfolio/articles/uzh-blockchain-research.html</link>
@@ -271,7 +436,7 @@ later                ChainGuard privacy-layer prototype (independent)
 <p>None of this is a complaint about NTI; it is what I think is true of any short, broad programme. Four months across this many tools means you touch everything, so plan where you will go deeper.</p>
 <div class="hl"><pre><span></span><code>Before   -&gt;  Get comfortable with Linux, SQL and Python. Everything else sits on these.
 During   -&gt;  Keep a one-page map: each tool, its layer, what it replaces, one gotcha.
-         -&gt;  Pick one &quot;depth&quot; tool (Spark was mine) and go past the labs.
+         -&gt;  Pick one "depth" tool (Spark was mine) and go past the labs.
          -&gt;  Choose a capstone on live, checkable data that uses most of the stack.
          -&gt;  Book the certification while the material is fresh.
 After    -&gt;  Put the capstone in a public repo and write it up, including what is broken.
@@ -404,7 +569,7 @@ After    -&gt;  Put the capstone in a public repo and write it up, including wha
 <p>Two optional paths exist but were never run live. A Google Places adapter (<code>src/places_adapter.py</code>) reads its key from the environment and caches results; it was tested only in mock mode, so no money was spent. A Google Maps text-search collector exists for the same reason. None of the saved outputs come from Google Maps.</p>
 <h2 id="decision-1-business-listings-only-and-a-context-gate-for-free-text">Decision 1: business listings only, and a context gate for free text<a class="h-anchor" href="#decision-1-business-listings-only-and-a-context-gate-for-free-text" title="Permanent link">#</a></h2>
 <p>For the social-export path, <code>extract_phones</code> only returns a number when the surrounding text contains a contact hint (WhatsApp, &ldquo;call&rdquo;, &ldquo;contact&rdquo; and similar Arabic words) or a <code>wa.me</code> link. That keeps prices, dates and quantities out, and it limits capture to numbers someone posted as contact details:</p>
-<div class="hl"><pre><span></span><code><span class="n">has_hint</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">WHATSAPP_HINT</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">&quot;wa.me&quot;</span> <span class="ow">in</span> <span class="n">t</span><span class="p">)</span>
+<div class="hl"><pre><span></span><code><span class="n">has_hint</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">WHATSAPP_HINT</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"wa.me"</span> <span class="ow">in</span> <span class="n">t</span><span class="p">)</span>
 <span class="k">if</span> <span class="n">require_context</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">has_hint</span><span class="p">:</span>
     <span class="k">return</span> <span class="p">[]</span>
 </code></pre></div>
@@ -544,8 +709,8 @@ After    -&gt;  Put the capstone in a public repo and write it up, including wha
 <p>Scheduling exists twice. Celery beat runs <code>check_due_targets</code> every 60 seconds and queues any target whose <code>check_interval_minutes</code> has passed. The Airflow DAG <code>watchdog_price_pipeline</code> runs on <code>*/15 * * * *</code> with <code>max_active_runs=1</code>. A second DAG, <code>watchdog_backfill_parse</code>, has no schedule and is meant for manual re-parsing.</p>
 <h2 id="decision-1-store-raw-html-before-parsing">Decision 1: store raw HTML before parsing<a class="h-anchor" href="#decision-1-store-raw-html-before-parsing" title="Permanent link">#</a></h2>
 <p><code>save_raw_snapshot</code> writes each page to <code>data/raw/YYYYMMDD_HHMMSS_&lt;md5[:12]&gt;.html</code>, with a short comment header that records the URL and timestamp. The parser reads from that file, not from the live page, and strips the header before parsing:</p>
-<div class="hl"><pre><span></span><code><span class="k">if</span> <span class="s2">&quot;&lt;!-- WATCHDOG SNAPSHOT&quot;</span> <span class="ow">in</span> <span class="n">html</span><span class="p">:</span>
-    <span class="n">html</span> <span class="o">=</span> <span class="n">html</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;--&gt;&quot;</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+<div class="hl"><pre><span></span><code><span class="k">if</span> <span class="s2">"&lt;!-- WATCHDOG SNAPSHOT"</span> <span class="ow">in</span> <span class="n">html</span><span class="p">:</span>
+    <span class="n">html</span> <span class="o">=</span> <span class="n">html</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"--&gt;"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
 </code></pre></div>
 
 <p>The benefit is that a broken selector costs you time, not data. Fix the selector in <code>dim_parser_profile</code>, re-run the parse over the stored files, and the price series comes back.</p>
@@ -668,7 +833,7 @@ After    -&gt;  Put the capstone in a public repo and write it up, including wha
 <h2 id="two-clouds-one-nightly-job">Two clouds, one nightly job<a class="h-anchor" href="#two-clouds-one-nightly-job" title="Permanent link">#</a></h2>
 <p>The recommender is the clearest example of two clouds in one job (<a href="../articles/fail-open-nightly-recommender.html">full write-up</a>). At 00:00 Cairo time it pulls the last day of event exports from a GCS bucket, builds item-to-item similarity, and upserts each user&rsquo;s picks into MySQL on AWS RDS in batches of 5,000 rows.</p>
 <p>The GCS side authenticates with a service account whose JSON lives in an environment variable, not a key file on disk:</p>
-<div class="hl"><pre><span></span><code><span class="n">sa_info</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;GCP_SA_JSON&quot;</span><span class="p">])</span>
+<div class="hl"><pre><span></span><code><span class="n">sa_info</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"GCP_SA_JSON"</span><span class="p">])</span>
 <span class="n">creds</span> <span class="o">=</span> <span class="n">service_account</span><span class="o">.</span><span class="n">Credentials</span><span class="o">.</span><span class="n">from_service_account_info</span><span class="p">(</span><span class="n">sa_info</span><span class="p">)</span>
 <span class="n">client</span> <span class="o">=</span> <span class="n">storage</span><span class="o">.</span><span class="n">Client</span><span class="p">(</span><span class="n">credentials</span><span class="o">=</span><span class="n">creds</span><span class="p">,</span> <span class="n">project</span><span class="o">=</span><span class="n">creds</span><span class="o">.</span><span class="n">project_id</span><span class="p">)</span>
 <span class="n">cutoff</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span> <span class="o">-</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="n">days</span><span class="p">)</span>
@@ -680,9 +845,9 @@ After    -&gt;  Put the capstone in a public repo and write it up, including wha
     <span class="n">ssh_username</span><span class="o">=</span><span class="n">EC2_USER</span><span class="p">,</span>
     <span class="n">ssh_pkey</span><span class="o">=</span><span class="n">EC2_KEY_PATH</span><span class="p">,</span>
     <span class="n">remote_bind_address</span><span class="o">=</span><span class="p">(</span><span class="n">RDS_HOST</span><span class="p">,</span> <span class="n">RDS_PORT</span><span class="p">),</span>
-    <span class="n">local_bind_address</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;127.0.0.1&quot;</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span>   <span class="c1"># pick a free local port</span>
+    <span class="n">local_bind_address</span><span class="o">=</span><span class="p">(</span><span class="s2">"127.0.0.1"</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span>   <span class="c1"># pick a free local port</span>
 <span class="p">)</span> <span class="k">as</span> <span class="n">tunnel</span><span class="p">:</span>
-    <span class="n">conn</span> <span class="o">=</span> <span class="n">pymysql</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s2">&quot;127.0.0.1&quot;</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="n">tunnel</span><span class="o">.</span><span class="n">local_bind_port</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span>
+    <span class="n">conn</span> <span class="o">=</span> <span class="n">pymysql</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s2">"127.0.0.1"</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="n">tunnel</span><span class="o">.</span><span class="n">local_bind_port</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span>
 </code></pre></div>
 
 <p>Before opening anything, <code>validate_db_env()</code> checks that every host, user and key path is set and that the key file exists. It is a small check with a big payoff: a missing variable fails in the first second with its name, not later as a timeout from the wrong cloud.</p>
@@ -706,8 +871,8 @@ After    -&gt;  Put the capstone in a public repo and write it up, including wha
     <span class="n">s</span> <span class="o">=</span> <span class="n">s</span> <span class="ow">or</span> <span class="n">Settings</span><span class="o">.</span><span class="n">from_env</span><span class="p">()</span>
     <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">is_local</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">BlobServiceClient</span><span class="o">.</span><span class="n">from_connection_string</span><span class="p">(</span><span class="n">blob_connection_string</span><span class="p">(</span><span class="n">s</span><span class="p">))</span>
-    <span class="n">s</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">&quot;storage_account&quot;</span><span class="p">)</span>
-    <span class="n">url</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;https://</span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">storage_account</span><span class="si">}</span><span class="s2">.blob.core.windows.net&quot;</span>
+    <span class="n">s</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">"storage_account"</span><span class="p">)</span>
+    <span class="n">url</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"https://</span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">storage_account</span><span class="si">}</span><span class="s2">.blob.core.windows.net"</span>
     <span class="k">return</span> <span class="n">BlobServiceClient</span><span class="p">(</span><span class="n">account_url</span><span class="o">=</span><span class="n">url</span><span class="p">,</span> <span class="n">credential</span><span class="o">=</span><span class="n">credential</span><span class="p">())</span>
 </code></pre></div>
 
@@ -761,7 +926,7 @@ After    -&gt;  Put the capstone in a public repo and write it up, including wha
 <h2 id="decision-1-hash-identifiers-at-the-source-mask-again-in-silver">Decision 1: hash identifiers at the source, mask again in silver<a class="h-anchor" href="#decision-1-hash-identifiers-at-the-source-mask-again-in-silver" title="Permanent link">#</a></h2>
 <p>Subscriber IDs are hashed the moment they are generated, so no raw ID ever reaches a CDR file:</p>
 <div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">_hash_pii</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Hash PII for privacy&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""Hash PII for privacy"""</span>
     <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">value</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">16</span><span class="p">]</span>
 </code></pre></div>
 
@@ -770,7 +935,7 @@ After    -&gt;  Put the capstone in a public repo and write it up, including wha
 <p>One gap is visible in the sample billing file. It carries both <code>customer_id</code> and <code>hashed_id</code>, so the raw ID survives at bronze for billing. Listing <code>customer_id</code> in <code>pii_columns</code> covers it in silver, and that goes in with the first silver run.</p>
 <h2 id="decision-2-one-terraform-tree-gated-by-a-single-flag">Decision 2: one Terraform tree, gated by a single flag<a class="h-anchor" href="#decision-2-one-terraform-tree-gated-by-a-single-flag" title="Permanent link">#</a></h2>
 <p>ADR-001 picks a single Terraform configuration for both local and cloud, with every Azure resource gated on <code>use_local_dev</code>:</p>
-<div class="hl"><pre><span></span><code><span class="kr">resource</span><span class="w"> </span><span class="nc">&quot;azurerm_key_vault&quot;</span><span class="w"> </span><span class="nv">&quot;main&quot;</span><span class="w"> </span><span class="p">{</span>
+<div class="hl"><pre><span></span><code><span class="kr">resource</span><span class="w"> </span><span class="nc">"azurerm_key_vault"</span><span class="w"> </span><span class="nv">"main"</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="na">count</span><span class="w">                      </span><span class="o">=</span><span class="w"> </span><span class="nv">var.use_local_dev</span><span class="w"> </span><span class="p">?</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="m">1</span>
 <span class="w">  </span><span class="na">name</span><span class="w">                       </span><span class="o">=</span><span class="w"> </span><span class="nv">var.name</span>
 <span class="w">  </span><span class="na">soft_delete_retention_days</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">90</span>
@@ -787,9 +952,9 @@ After    -&gt;  Put the capstone in a public repo and write it up, including wha
 <p>Schema drift is a separate check that compares a batch against a baseline and marks the change as blocking:</p>
 <div class="hl"><pre><span></span><code><span class="n">added</span> <span class="o">=</span> <span class="n">current_cols</span> <span class="o">-</span> <span class="n">baseline_cols</span>
 <span class="k">if</span> <span class="n">added</span><span class="p">:</span>
-    <span class="n">drift_info</span><span class="p">[</span><span class="s2">&quot;drift_detected&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
-    <span class="n">drift_info</span><span class="p">[</span><span class="s2">&quot;added_columns&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">added</span><span class="p">)</span>
-    <span class="n">drift_info</span><span class="p">[</span><span class="s2">&quot;block_deploy&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>  <span class="c1"># Block deployment on new columns</span>
+    <span class="n">drift_info</span><span class="p">[</span><span class="s2">"drift_detected"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">drift_info</span><span class="p">[</span><span class="s2">"added_columns"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">added</span><span class="p">)</span>
+    <span class="n">drift_info</span><span class="p">[</span><span class="s2">"block_deploy"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>  <span class="c1"># Block deployment on new columns</span>
 </code></pre></div>
 
 <p>Removed columns and dtype changes also set <code>block_deploy</code>. The trade-off is strictness. Blocking on an added column is conservative, since an additive change is usually safe with Delta&rsquo;s <code>mergeSchema</code>, but for revenue tables I would rather a human look first.</p>
@@ -900,9 +1065,9 @@ After    -&gt;  Put the capstone in a public repo and write it up, including wha
 <h3 id="pattern-1-fix-the-schema-at-the-boundary">Pattern 1: fix the schema at the boundary<a class="h-anchor" href="#pattern-1-fix-the-schema-at-the-boundary" title="Permanent link">#</a></h3>
 <p>The first thing I do in any Spark job is stop Spark from guessing types. In the Reddit pipeline, bronze is written with a hand-written schema:</p>
 <div class="hl"><pre><span></span><code><span class="n">POST_SCHEMA</span> <span class="o">=</span> <span class="n">StructType</span><span class="p">([</span>
-    <span class="n">StructField</span><span class="p">(</span><span class="s2">&quot;id&quot;</span><span class="p">,</span> <span class="n">StringType</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
-    <span class="n">StructField</span><span class="p">(</span><span class="s2">&quot;subreddit&quot;</span><span class="p">,</span> <span class="n">StringType</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
-    <span class="n">StructField</span><span class="p">(</span><span class="s2">&quot;score&quot;</span><span class="p">,</span> <span class="n">IntegerType</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+    <span class="n">StructField</span><span class="p">(</span><span class="s2">"id"</span><span class="p">,</span> <span class="n">StringType</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+    <span class="n">StructField</span><span class="p">(</span><span class="s2">"subreddit"</span><span class="p">,</span> <span class="n">StringType</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+    <span class="n">StructField</span><span class="p">(</span><span class="s2">"score"</span><span class="p">,</span> <span class="n">IntegerType</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
     <span class="c1"># ... 13 more</span>
 <span class="p">])</span>
 <span class="n">df</span> <span class="o">=</span> <span class="n">spark</span><span class="o">.</span><span class="n">createDataFrame</span><span class="p">(</span><span class="n">all_records</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">POST_SCHEMA</span><span class="p">)</span>
@@ -914,12 +1079,12 @@ After    -&gt;  Put the capstone in a public repo and write it up, including wha
 <p>The engagement score and tier in Reddit silver are plain <code>F.when</code> chains, not the Python UDF that sits unused in <code>src/udfs.py</code>. Built-ins stay inside the JVM, so Spark can optimise them and no Python worker starts. Where I did use a UDF (the keyword topic tagger), it was both slower in principle and wrong in practice: substring matching tagged &ldquo;software&rdquo; as <code>war</code>. Word-boundary <code>rlike</code> would fix both problems.</p>
 <h3 id="pattern-3-event-time-a-watermark-and-append-mode-for-anything-stored">Pattern 3: event time, a watermark, and append mode for anything stored<a class="h-anchor" href="#pattern-3-event-time-a-watermark-and-append-mode-for-anything-stored" title="Permanent link">#</a></h3>
 <p>In the retail job, product metrics use event time with a 10-minute watermark and 5-minute windows, and go to a Delta path in <code>append</code> mode:</p>
-<div class="hl"><pre><span></span><code><span class="n">parsed_df</span> <span class="o">=</span> <span class="n">parsed_df</span><span class="o">.</span><span class="n">withWatermark</span><span class="p">(</span><span class="s2">&quot;transaction_timestamp&quot;</span><span class="p">,</span> <span class="s2">&quot;10 minutes&quot;</span><span class="p">)</span>
+<div class="hl"><pre><span></span><code><span class="n">parsed_df</span> <span class="o">=</span> <span class="n">parsed_df</span><span class="o">.</span><span class="n">withWatermark</span><span class="p">(</span><span class="s2">"transaction_timestamp"</span><span class="p">,</span> <span class="s2">"10 minutes"</span><span class="p">)</span>
 <span class="n">product_metrics</span> <span class="o">=</span> <span class="p">(</span>
-    <span class="n">parsed_df</span><span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">&quot;item&quot;</span><span class="p">,</span> <span class="n">explode</span><span class="p">(</span><span class="n">col</span><span class="p">(</span><span class="s2">&quot;items&quot;</span><span class="p">)))</span>
-    <span class="o">.</span><span class="n">groupBy</span><span class="p">(</span><span class="n">window</span><span class="p">(</span><span class="n">col</span><span class="p">(</span><span class="s2">&quot;transaction_timestamp&quot;</span><span class="p">),</span> <span class="s2">&quot;5 minutes&quot;</span><span class="p">),</span>
-             <span class="n">col</span><span class="p">(</span><span class="s2">&quot;item.product_id&quot;</span><span class="p">),</span> <span class="n">col</span><span class="p">(</span><span class="s2">&quot;store_id&quot;</span><span class="p">))</span>
-    <span class="o">.</span><span class="n">agg</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="s2">&quot;item.quantity&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">&quot;total_quantity_sold&quot;</span><span class="p">),</span> <span class="o">...</span><span class="p">)</span>
+    <span class="n">parsed_df</span><span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"item"</span><span class="p">,</span> <span class="n">explode</span><span class="p">(</span><span class="n">col</span><span class="p">(</span><span class="s2">"items"</span><span class="p">)))</span>
+    <span class="o">.</span><span class="n">groupBy</span><span class="p">(</span><span class="n">window</span><span class="p">(</span><span class="n">col</span><span class="p">(</span><span class="s2">"transaction_timestamp"</span><span class="p">),</span> <span class="s2">"5 minutes"</span><span class="p">),</span>
+             <span class="n">col</span><span class="p">(</span><span class="s2">"item.product_id"</span><span class="p">),</span> <span class="n">col</span><span class="p">(</span><span class="s2">"store_id"</span><span class="p">))</span>
+    <span class="o">.</span><span class="n">agg</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="s2">"item.quantity"</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">"total_quantity_sold"</span><span class="p">),</span> <span class="o">...</span><span class="p">)</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -936,7 +1101,7 @@ After    -&gt;  Put the capstone in a public repo and write it up, including wha
 </ul>
 <h2 id="hadoop-and-hive-in-the-portfolio">Hadoop and Hive in the portfolio<a class="h-anchor" href="#hadoop-and-hive-in-the-portfolio" title="Permanent link">#</a></h2>
 <p>In the portfolio, Hadoop shows up as HDFS in the flight radar. A Hadoop namenode and datanode run in Docker Compose, and a Flume agent drains Kafka into HDFS:</p>
-<div class="hl"><pre><span></span><code>Kafka &quot;aircraft-states&quot; -&gt; Flume (Kafka source, file channel, HDFS sink)
+<div class="hl"><pre><span></span><code>Kafka "aircraft-states" -&gt; Flume (Kafka source, file channel, HDFS sink)
                         -&gt; HDFS /aircraft-states/dt=YYYY-MM-DD/hr=HH/states-*.json
                            roll every 120 s or 10,000 events
 </code></pre></div>
@@ -1086,17 +1251,17 @@ After    -&gt;  Put the capstone in a public repo and write it up, including wha
 <h2 id="decision-1-a-stable-row-key-not-row-position">Decision 1: a stable row key, not row position<a class="h-anchor" href="#decision-1-a-stable-row-key-not-row-position" title="Permanent link">#</a></h2>
 <p>Daily reruns are only safe if the ETL can recognise a row it has seen before. I added an <code>Entry_ID</code> column to the sheet and use it as the natural key. When it is missing, the code falls back to a hash:</p>
 <div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">make_source_row_id</span><span class="p">(</span><span class="n">row</span><span class="p">):</span>
-    <span class="n">entry_id</span> <span class="o">=</span> <span class="n">clean_str</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Entry_ID&quot;</span><span class="p">))</span>
+    <span class="n">entry_id</span> <span class="o">=</span> <span class="n">clean_str</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Entry_ID"</span><span class="p">))</span>
     <span class="k">if</span> <span class="n">entry_id</span><span class="p">:</span>
-        <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;eid:</span><span class="si">{</span><span class="n">entry_id</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"eid:</span><span class="si">{</span><span class="n">entry_id</span><span class="si">}</span><span class="s2">"</span>
     <span class="n">fallback_parts</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="n">clean_phone</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Phone&quot;</span><span class="p">))</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-        <span class="nb">str</span><span class="p">(</span><span class="n">to_date</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Order_Date&quot;</span><span class="p">))</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span><span class="p">),</span>
-        <span class="n">clean_str</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Order_Time&quot;</span><span class="p">))</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-        <span class="nb">str</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Order_Sequence&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">&quot;1&quot;</span><span class="p">),</span>
+        <span class="n">clean_phone</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Phone"</span><span class="p">))</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="nb">str</span><span class="p">(</span><span class="n">to_date</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Order_Date"</span><span class="p">))</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">),</span>
+        <span class="n">clean_str</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Order_Time"</span><span class="p">))</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="nb">str</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Order_Sequence"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"1"</span><span class="p">),</span>
     <span class="p">]</span>
-    <span class="n">raw</span> <span class="o">=</span> <span class="s2">&quot;|&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">fallback_parts</span><span class="p">)</span>
-    <span class="k">return</span> <span class="s2">&quot;hash:&quot;</span> <span class="o">+</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">&quot;utf-8&quot;</span><span class="p">))</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">32</span><span class="p">]</span>
+    <span class="n">raw</span> <span class="o">=</span> <span class="s2">"|"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">fallback_parts</span><span class="p">)</span>
+    <span class="k">return</span> <span class="s2">"hash:"</span> <span class="o">+</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">32</span><span class="p">]</span>
 </code></pre></div>
 
 <p><code>fact_orders.source_row_id</code> is <code>UNIQUE</code>, so the load updates existing orders instead of duplicating them. Bridge rows have no natural key, so for each order the load deletes its department, service, performer and upsell rows and inserts the current ones. That is how corrections in the sheet reach the database, not just new rows.</p>
@@ -1105,11 +1270,11 @@ After    -&gt;  Put the capstone in a public repo and write it up, including wha
 <h2 id="decision-2-match-staff-never-create-them">Decision 2: match staff, never create them<a class="h-anchor" href="#decision-2-match-staff-never-create-them" title="Permanent link">#</a></h2>
 <p>This is where the two versions differ most. The later MySQL warehouse loader auto-creates unknown staff with <code>group_name = 'Unassigned'</code> so rows stop erroring. In the PostgreSQL version I went the other way. <code>dim_staff</code> is maintained by hand in a seed file, every staff member has one of six groups enforced by a <code>CHECK</code> constraint, and the ETL only looks names up:</p>
 <div class="hl"><pre><span></span><code><span class="bp">self</span><span class="o">.</span><span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;INSERT INTO etl_unmatched_staff (clinic_id, role_context, raw_name, source_row_id)</span>
-<span class="sd">       VALUES (%s, %s, %s, %s)&quot;&quot;&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="sd">"""INSERT INTO etl_unmatched_staff (clinic_id, role_context, raw_name, source_row_id)</span>
+<span class="sd">       VALUES (%s, %s, %s, %s)"""</span><span class="p">,</span>
     <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">clinic_id</span><span class="p">,</span> <span class="n">role_context</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">source_row_id</span><span class="p">),</span>
 <span class="p">)</span>
-<span class="bp">self</span><span class="o">.</span><span class="n">stats</span><span class="p">[</span><span class="s2">&quot;unmatched_staff&quot;</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+<span class="bp">self</span><span class="o">.</span><span class="n">stats</span><span class="p">[</span><span class="s2">"unmatched_staff"</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
 <span class="k">return</span> <span class="kc">None</span>
 </code></pre></div>
 
@@ -1263,7 +1428,7 @@ ModelHealthReport (utils.py)
 </table></div>
 <h2 id="decision-1-a-subtractive-score-instead-of-a-ratio">Decision 1: a subtractive score instead of a ratio<a class="h-anchor" href="#decision-1-a-subtractive-score-instead-of-a-ratio" title="Permanent link">#</a></h2>
 <p>The score lives in two places, <code>ModelHealthReport.export_to_html</code> and the dashboard&rsquo;s overview panel, and both use the same line:</p>
-<div class="hl"><pre><span></span><code><span class="n">health_score</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">100</span> <span class="o">-</span> <span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s1">&#39;critical_issues&#39;</span><span class="p">]</span> <span class="o">*</span> <span class="mi">10</span><span class="p">)</span> <span class="o">-</span> <span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s1">&#39;warnings&#39;</span><span class="p">]</span> <span class="o">*</span> <span class="mi">2</span><span class="p">))</span>
+<div class="hl"><pre><span></span><code><span class="n">health_score</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">100</span> <span class="o">-</span> <span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s1">'critical_issues'</span><span class="p">]</span> <span class="o">*</span> <span class="mi">10</span><span class="p">)</span> <span class="o">-</span> <span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s1">'warnings'</span><span class="p">]</span> <span class="o">*</span> <span class="mi">2</span><span class="p">))</span>
 </code></pre></div>
 
 <p>Start at 100. Take off 10 points for each critical finding and 2 for each warning. Stop at 0. The dashboard colours it green at 80 or more, orange at 60 or more, and red below that.</p>
@@ -1332,11 +1497,11 @@ serving/routes/ml.py       /api/v1/ml/demand-forecast returns MockDemandForecast
 <h2 id="decision-1-key-pos-events-by-transaction-and-wait-for-all-acks">Decision 1: Key POS events by transaction and wait for all acks<a class="h-anchor" href="#decision-1-key-pos-events-by-transaction-and-wait-for-all-acks" title="Permanent link">#</a></h2>
 <p>The producer favors durability over throughput:</p>
 <div class="hl"><pre><span></span><code><span class="bp">self</span><span class="o">.</span><span class="n">producer_config</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s1">&#39;acks&#39;</span><span class="p">:</span> <span class="s1">&#39;all&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;retries&#39;</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span>
-    <span class="s1">&#39;batch_size&#39;</span><span class="p">:</span> <span class="mi">16384</span><span class="p">,</span>
-    <span class="s1">&#39;linger_ms&#39;</span><span class="p">:</span> <span class="mi">10</span><span class="p">,</span>
-    <span class="s1">&#39;compression_type&#39;</span><span class="p">:</span> <span class="s1">&#39;gzip&#39;</span><span class="p">,</span>
+    <span class="s1">'acks'</span><span class="p">:</span> <span class="s1">'all'</span><span class="p">,</span>
+    <span class="s1">'retries'</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span>
+    <span class="s1">'batch_size'</span><span class="p">:</span> <span class="mi">16384</span><span class="p">,</span>
+    <span class="s1">'linger_ms'</span><span class="p">:</span> <span class="mi">10</span><span class="p">,</span>
+    <span class="s1">'compression_type'</span><span class="p">:</span> <span class="s1">'gzip'</span><span class="p">,</span>
 <span class="p">}</span>
 </code></pre></div>
 
@@ -1344,12 +1509,12 @@ serving/routes/ml.py       /api/v1/ml/demand-forecast returns MockDemandForecast
 <p><strong>Trade-off.</strong> Waiting on every send means real batching never happens. <code>linger_ms=10</code> has almost nothing to group, because the next record isn&rsquo;t sent until the previous one is acknowledged. At the simulator&rsquo;s default rate (2 transactions per second in <code>main()</code>, 5 in <code>simulate_streaming</code>) that costs nothing. At real till volumes I would use async sends with a delivery callback. Keying by transaction ID also gives up per-store ordering. If I needed ordered per-store aggregates, <code>store_id</code> would be the better key.</p>
 <h2 id="decision-2-event-time-windows-with-a-watermark-delta-only-for-append-safe-output">Decision 2: Event-time windows with a watermark, Delta only for append-safe output<a class="h-anchor" href="#decision-2-event-time-windows-with-a-watermark-delta-only-for-append-safe-output" title="Permanent link">#</a></h2>
 <p>Spark parses the JSON against an explicit schema. It turns <code>transaction_date</code> into an event timestamp, sets a 10-minute watermark and aggregates over 5-minute windows:</p>
-<div class="hl"><pre><span></span><code><span class="n">parsed_df</span> <span class="o">=</span> <span class="n">parsed_df</span><span class="o">.</span><span class="n">withWatermark</span><span class="p">(</span><span class="s2">&quot;transaction_timestamp&quot;</span><span class="p">,</span> <span class="s2">&quot;10 minutes&quot;</span><span class="p">)</span>
+<div class="hl"><pre><span></span><code><span class="n">parsed_df</span> <span class="o">=</span> <span class="n">parsed_df</span><span class="o">.</span><span class="n">withWatermark</span><span class="p">(</span><span class="s2">"transaction_timestamp"</span><span class="p">,</span> <span class="s2">"10 minutes"</span><span class="p">)</span>
 <span class="n">product_metrics</span> <span class="o">=</span> <span class="p">(</span>
-    <span class="n">parsed_df</span><span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">&quot;item&quot;</span><span class="p">,</span> <span class="n">explode</span><span class="p">(</span><span class="n">col</span><span class="p">(</span><span class="s2">&quot;items&quot;</span><span class="p">)))</span>
-    <span class="o">.</span><span class="n">groupBy</span><span class="p">(</span><span class="n">window</span><span class="p">(</span><span class="n">col</span><span class="p">(</span><span class="s2">&quot;transaction_timestamp&quot;</span><span class="p">),</span> <span class="s2">&quot;5 minutes&quot;</span><span class="p">),</span>
-             <span class="n">col</span><span class="p">(</span><span class="s2">&quot;item.product_id&quot;</span><span class="p">),</span> <span class="n">col</span><span class="p">(</span><span class="s2">&quot;store_id&quot;</span><span class="p">))</span>
-    <span class="o">.</span><span class="n">agg</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="s2">&quot;item.quantity&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">&quot;total_quantity_sold&quot;</span><span class="p">),</span> <span class="o">...</span><span class="p">)</span>
+    <span class="n">parsed_df</span><span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"item"</span><span class="p">,</span> <span class="n">explode</span><span class="p">(</span><span class="n">col</span><span class="p">(</span><span class="s2">"items"</span><span class="p">)))</span>
+    <span class="o">.</span><span class="n">groupBy</span><span class="p">(</span><span class="n">window</span><span class="p">(</span><span class="n">col</span><span class="p">(</span><span class="s2">"transaction_timestamp"</span><span class="p">),</span> <span class="s2">"5 minutes"</span><span class="p">),</span>
+             <span class="n">col</span><span class="p">(</span><span class="s2">"item.product_id"</span><span class="p">),</span> <span class="n">col</span><span class="p">(</span><span class="s2">"store_id"</span><span class="p">))</span>
+    <span class="o">.</span><span class="n">agg</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="s2">"item.quantity"</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">"total_quantity_sold"</span><span class="p">),</span> <span class="o">...</span><span class="p">)</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -1361,15 +1526,15 @@ serving/routes/ml.py       /api/v1/ml/demand-forecast returns MockDemandForecast
 </div>
 <h2 id="decision-3-debezium-with-pgoutput-and-topic-names-shortened-to-the-table">Decision 3: Debezium with pgoutput and topic names shortened to the table<a class="h-anchor" href="#decision-3-debezium-with-pgoutput-and-topic-names-shortened-to-the-table" title="Permanent link">#</a></h2>
 <p>For the inventory and order tables, I wrote a Debezium Postgres connector config instead of polling:</p>
-<div class="hl"><pre><span></span><code><span class="nt">&quot;connector.class&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;io.debezium.connector.postgresql.PostgresConnector&quot;</span><span class="p">,</span>
-<span class="nt">&quot;plugin.name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;pgoutput&quot;</span><span class="p">,</span>
-<span class="nt">&quot;table.include.list&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;raw.transactions,raw.transaction_items,raw.inventory,raw.customers,raw.products&quot;</span><span class="p">,</span>
-<span class="nt">&quot;transforms.route.type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;org.apache.kafka.connect.transforms.RegexRouter&quot;</span><span class="p">,</span>
-<span class="nt">&quot;transforms.route.regex&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;([^.]+)\\.([^.]+)\\.([^.]+)&quot;</span><span class="p">,</span>
-<span class="nt">&quot;transforms.route.replacement&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;$3&quot;</span><span class="p">,</span>
-<span class="nt">&quot;snapshot.mode&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;initial&quot;</span><span class="p">,</span>
-<span class="nt">&quot;slot.name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;debezium_slot&quot;</span><span class="p">,</span>
-<span class="nt">&quot;publication.autocreate.mode&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;filtered&quot;</span>
+<div class="hl"><pre><span></span><code><span class="nt">"connector.class"</span><span class="p">:</span><span class="w"> </span><span class="s2">"io.debezium.connector.postgresql.PostgresConnector"</span><span class="p">,</span>
+<span class="nt">"plugin.name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pgoutput"</span><span class="p">,</span>
+<span class="nt">"table.include.list"</span><span class="p">:</span><span class="w"> </span><span class="s2">"raw.transactions,raw.transaction_items,raw.inventory,raw.customers,raw.products"</span><span class="p">,</span>
+<span class="nt">"transforms.route.type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"org.apache.kafka.connect.transforms.RegexRouter"</span><span class="p">,</span>
+<span class="nt">"transforms.route.regex"</span><span class="p">:</span><span class="w"> </span><span class="s2">"([^.]+)\\.([^.]+)\\.([^.]+)"</span><span class="p">,</span>
+<span class="nt">"transforms.route.replacement"</span><span class="p">:</span><span class="w"> </span><span class="s2">"$3"</span><span class="p">,</span>
+<span class="nt">"snapshot.mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"initial"</span><span class="p">,</span>
+<span class="nt">"slot.name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"debezium_slot"</span><span class="p">,</span>
+<span class="nt">"publication.autocreate.mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"filtered"</span>
 </code></pre></div>
 
 <p><code>pgoutput</code> is the logical decoding plugin built into Postgres, so I don&rsquo;t need an extra extension in the database image. <code>snapshot.mode: initial</code> copies the existing rows before streaming changes. The RegexRouter drops the <code>server.schema.</code> prefix, so changes to <code>raw.inventory</code> land on a topic named <code>inventory</code>. <code>column.include.list</code> keeps only the columns downstream jobs need, such as quantity, price and <code>quantity_on_hand</code>. Value converters have schemas disabled, so messages are plain JSON.</p>
@@ -1530,12 +1695,12 @@ serving/routes/ml.py       /api/v1/ml/demand-forecast returns MockDemandForecast
 <h2 id="decision-1-an-explicit-schema-at-the-bronze-boundary">Decision 1: an explicit schema at the bronze boundary<a class="h-anchor" href="#decision-1-an-explicit-schema-at-the-bronze-boundary" title="Permanent link">#</a></h2>
 <p>Reddit returns a lot of fields per post. I keep 16 and define them up front:</p>
 <div class="hl"><pre><span></span><code><span class="n">POST_SCHEMA</span> <span class="o">=</span> <span class="n">StructType</span><span class="p">([</span>
-    <span class="n">StructField</span><span class="p">(</span><span class="s2">&quot;id&quot;</span><span class="p">,</span> <span class="n">StringType</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
-    <span class="n">StructField</span><span class="p">(</span><span class="s2">&quot;subreddit&quot;</span><span class="p">,</span> <span class="n">StringType</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
-    <span class="n">StructField</span><span class="p">(</span><span class="s2">&quot;score&quot;</span><span class="p">,</span> <span class="n">IntegerType</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
-    <span class="n">StructField</span><span class="p">(</span><span class="s2">&quot;num_comments&quot;</span><span class="p">,</span> <span class="n">IntegerType</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
-    <span class="n">StructField</span><span class="p">(</span><span class="s2">&quot;upvote_ratio&quot;</span><span class="p">,</span> <span class="n">DoubleType</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
-    <span class="n">StructField</span><span class="p">(</span><span class="s2">&quot;created_utc&quot;</span><span class="p">,</span> <span class="n">LongType</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+    <span class="n">StructField</span><span class="p">(</span><span class="s2">"id"</span><span class="p">,</span> <span class="n">StringType</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+    <span class="n">StructField</span><span class="p">(</span><span class="s2">"subreddit"</span><span class="p">,</span> <span class="n">StringType</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+    <span class="n">StructField</span><span class="p">(</span><span class="s2">"score"</span><span class="p">,</span> <span class="n">IntegerType</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+    <span class="n">StructField</span><span class="p">(</span><span class="s2">"num_comments"</span><span class="p">,</span> <span class="n">IntegerType</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+    <span class="n">StructField</span><span class="p">(</span><span class="s2">"upvote_ratio"</span><span class="p">,</span> <span class="n">DoubleType</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+    <span class="n">StructField</span><span class="p">(</span><span class="s2">"created_utc"</span><span class="p">,</span> <span class="n">LongType</span><span class="p">(),</span> <span class="n">nullable</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
     <span class="c1"># ... 10 more</span>
 <span class="p">])</span>
 <span class="n">df</span> <span class="o">=</span> <span class="n">spark</span><span class="o">.</span><span class="n">createDataFrame</span><span class="p">(</span><span class="n">all_records</span><span class="p">,</span> <span class="n">schema</span><span class="o">=</span><span class="n">POST_SCHEMA</span><span class="p">)</span>
@@ -1547,13 +1712,13 @@ serving/routes/ml.py       /api/v1/ml/demand-forecast returns MockDemandForecast
 <p>Silver drops rows that cannot be used: titles shorter than 5 characters, score below 1, authors that are null, <code>[deleted]</code>, <code>[removed]</code> or <code>AutoModerator</code>, and invalid timestamps. Then it adds one score:</p>
 <div class="hl"><pre><span></span><code><span class="n">df</span> <span class="o">=</span> <span class="p">(</span>
     <span class="n">df</span>
-    <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">&quot;num_comments_clean&quot;</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">coalesce</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">&quot;num_comments&quot;</span><span class="p">),</span> <span class="n">F</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">IntegerType</span><span class="p">()))</span>
-    <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">&quot;engagement_score&quot;</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">&quot;score&quot;</span><span class="p">)</span> <span class="o">+</span> <span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">&quot;num_comments_clean&quot;</span><span class="p">)</span> <span class="o">*</span> <span class="n">F</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="n">COMMENT_WEIGHT</span><span class="p">))</span>  <span class="c1"># weight = 3</span>
-    <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">&quot;engagement_tier&quot;</span><span class="p">,</span>
-        <span class="n">F</span><span class="o">.</span><span class="n">when</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">&quot;engagement_score&quot;</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">50_000</span><span class="p">,</span> <span class="s2">&quot;viral&quot;</span><span class="p">)</span>
-         <span class="o">.</span><span class="n">when</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">&quot;engagement_score&quot;</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">10_000</span><span class="p">,</span> <span class="s2">&quot;high&quot;</span><span class="p">)</span>
-         <span class="o">.</span><span class="n">when</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">&quot;engagement_score&quot;</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">1_000</span><span class="p">,</span> <span class="s2">&quot;medium&quot;</span><span class="p">)</span>
-         <span class="o">.</span><span class="n">otherwise</span><span class="p">(</span><span class="s2">&quot;low&quot;</span><span class="p">))</span>
+    <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"num_comments_clean"</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">coalesce</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"num_comments"</span><span class="p">),</span> <span class="n">F</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="n">IntegerType</span><span class="p">()))</span>
+    <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"engagement_score"</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"score"</span><span class="p">)</span> <span class="o">+</span> <span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"num_comments_clean"</span><span class="p">)</span> <span class="o">*</span> <span class="n">F</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="n">COMMENT_WEIGHT</span><span class="p">))</span>  <span class="c1"># weight = 3</span>
+    <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"engagement_tier"</span><span class="p">,</span>
+        <span class="n">F</span><span class="o">.</span><span class="n">when</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"engagement_score"</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">50_000</span><span class="p">,</span> <span class="s2">"viral"</span><span class="p">)</span>
+         <span class="o">.</span><span class="n">when</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"engagement_score"</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">10_000</span><span class="p">,</span> <span class="s2">"high"</span><span class="p">)</span>
+         <span class="o">.</span><span class="n">when</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"engagement_score"</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">1_000</span><span class="p">,</span> <span class="s2">"medium"</span><span class="p">)</span>
+         <span class="o">.</span><span class="n">otherwise</span><span class="p">(</span><span class="s2">"low"</span><span class="p">))</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -1562,9 +1727,9 @@ serving/routes/ml.py       /api/v1/ml/demand-forecast returns MockDemandForecast
 <p><strong>Trade-off:</strong> the weight and the tier cut-offs are my choices, not fitted to data. The same thresholds apply to r/todayilearned and r/datascience, which have very different audience sizes, so almost every datascience post may land in one tier. A per-subreddit percentile would be fairer. Also, the &ldquo;brigaded&rdquo; flag is a heuristic name for a low upvote ratio. It does not prove brigading.</p>
 <h2 id="decision-3-trending-means-top-3-by-rank-from-a-single-snapshot">Decision 3: &ldquo;trending&rdquo; means top 3 by rank, from a single snapshot<a class="h-anchor" href="#decision-3-trending-means-top-3-by-rank-from-a-single-snapshot" title="Permanent link">#</a></h2>
 <p>The trending logic in stage 4 is short:</p>
-<div class="hl"><pre><span></span><code><span class="n">w</span> <span class="o">=</span> <span class="n">Window</span><span class="o">.</span><span class="n">partitionBy</span><span class="p">(</span><span class="s2">&quot;subreddit&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">orderBy</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">desc</span><span class="p">(</span><span class="s2">&quot;engagement_score&quot;</span><span class="p">))</span>
-<span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">&quot;engagement_rank&quot;</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">rank</span><span class="p">()</span><span class="o">.</span><span class="n">over</span><span class="p">(</span><span class="n">w</span><span class="p">))</span>
-<span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">&quot;is_trending&quot;</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">&quot;engagement_rank&quot;</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">3</span><span class="p">)</span>
+<div class="hl"><pre><span></span><code><span class="n">w</span> <span class="o">=</span> <span class="n">Window</span><span class="o">.</span><span class="n">partitionBy</span><span class="p">(</span><span class="s2">"subreddit"</span><span class="p">)</span><span class="o">.</span><span class="n">orderBy</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">desc</span><span class="p">(</span><span class="s2">"engagement_score"</span><span class="p">))</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"engagement_rank"</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">rank</span><span class="p">()</span><span class="o">.</span><span class="n">over</span><span class="p">(</span><span class="n">w</span><span class="p">))</span>
+<span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"is_trending"</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"engagement_rank"</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">3</span><span class="p">)</span>
 </code></pre></div>
 
 <p>The stage also computes <code>score_velocity</code> and a &ldquo;3h&rdquo; rolling average. What each one measures:</p>
@@ -1630,18 +1795,18 @@ serving/routes/ml.py       /api/v1/ml/demand-forecast returns MockDemandForecast
 <p>Here is the shape of the redaction step, simplified. Order matters: emails and URLs go first so their digits are not half-eaten by the number rules.</p>
 <div class="hl"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 
-<span class="n">EMAIL</span>   <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}&quot;</span><span class="p">)</span>
-<span class="n">URL</span>     <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;https?://\S+|www\.\S+&quot;</span><span class="p">)</span>
-<span class="n">HANDLE</span>  <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;@[\w.]+&quot;</span><span class="p">)</span>
-<span class="n">PHONE</span>   <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;(\+?20\s?1\d</span><span class="si">{9}</span><span class="s2">|01\d</span><span class="si">{9}</span><span class="s2">)&quot;</span><span class="p">)</span>
-<span class="n">LONGNUM</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;\d{6,}&quot;</span><span class="p">)</span>
-<span class="n">GROUPED</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;(?:\d[\s.\-()]?){7,}&quot;</span><span class="p">)</span>   <span class="c1"># spaced or dashed digit groups</span>
+<span class="n">EMAIL</span>   <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"</span><span class="p">)</span>
+<span class="n">URL</span>     <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"https?://\S+|www\.\S+"</span><span class="p">)</span>
+<span class="n">HANDLE</span>  <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"@[\w.]+"</span><span class="p">)</span>
+<span class="n">PHONE</span>   <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(\+?20\s?1\d</span><span class="si">{9}</span><span class="s2">|01\d</span><span class="si">{9}</span><span class="s2">)"</span><span class="p">)</span>
+<span class="n">LONGNUM</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\d{6,}"</span><span class="p">)</span>
+<span class="n">GROUPED</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?:\d[\s.\-()]?){7,}"</span><span class="p">)</span>   <span class="c1"># spaced or dashed digit groups</span>
 
 <span class="k">def</span><span class="w"> </span><span class="nf">redact</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-    <span class="k">for</span> <span class="n">rx</span><span class="p">,</span> <span class="n">token</span> <span class="ow">in</span> <span class="p">[(</span><span class="n">EMAIL</span><span class="p">,</span> <span class="s2">&quot;[EMAIL]&quot;</span><span class="p">),</span> <span class="p">(</span><span class="n">URL</span><span class="p">,</span> <span class="s2">&quot;[URL]&quot;</span><span class="p">),</span> <span class="p">(</span><span class="n">HANDLE</span><span class="p">,</span> <span class="s2">&quot;[HANDLE]&quot;</span><span class="p">),</span>
-                      <span class="p">(</span><span class="n">PHONE</span><span class="p">,</span> <span class="s2">&quot;[PHONE]&quot;</span><span class="p">),</span> <span class="p">(</span><span class="n">LONGNUM</span><span class="p">,</span> <span class="s2">&quot;[NUM]&quot;</span><span class="p">),</span> <span class="p">(</span><span class="n">GROUPED</span><span class="p">,</span> <span class="s2">&quot;[NUM]&quot;</span><span class="p">)]:</span>
+    <span class="k">for</span> <span class="n">rx</span><span class="p">,</span> <span class="n">token</span> <span class="ow">in</span> <span class="p">[(</span><span class="n">EMAIL</span><span class="p">,</span> <span class="s2">"[EMAIL]"</span><span class="p">),</span> <span class="p">(</span><span class="n">URL</span><span class="p">,</span> <span class="s2">"[URL]"</span><span class="p">),</span> <span class="p">(</span><span class="n">HANDLE</span><span class="p">,</span> <span class="s2">"[HANDLE]"</span><span class="p">),</span>
+                      <span class="p">(</span><span class="n">PHONE</span><span class="p">,</span> <span class="s2">"[PHONE]"</span><span class="p">),</span> <span class="p">(</span><span class="n">LONGNUM</span><span class="p">,</span> <span class="s2">"[NUM]"</span><span class="p">),</span> <span class="p">(</span><span class="n">GROUPED</span><span class="p">,</span> <span class="s2">"[NUM]"</span><span class="p">)]:</span>
         <span class="n">text</span> <span class="o">=</span> <span class="n">rx</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;\+20\s?&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>          <span class="c1"># drop bare country-code remnants</span>
+    <span class="k">return</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\+20\s?"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>          <span class="c1"># drop bare country-code remnants</span>
 </code></pre></div>
 
 <p>The real builder also covers IP addresses and a few internal code formats, and counts each substitution. The counts from the final run:</p>
@@ -1791,7 +1956,7 @@ serving/routes/ml.py       /api/v1/ml/demand-forecast returns MockDemandForecast
 <h3 id="pattern-one-interface-every-backend-behind-it">Pattern: one interface, every backend behind it<a class="h-anchor" href="#pattern-one-interface-every-backend-behind-it" title="Permanent link">#</a></h3>
 <p>The way I keep that choice reversible is a small abstract class that every store implements, plus a factory:</p>
 <div class="hl"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">FaissStore</span><span class="p">(</span><span class="n">VectorStore</span><span class="p">):</span>
-    <span class="n">name</span> <span class="o">=</span> <span class="s2">&quot;faiss&quot;</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"faiss"</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">build</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">embeddings</span><span class="p">,</span> <span class="n">docs</span><span class="p">):</span>
         <span class="kn">import</span><span class="w"> </span><span class="nn">faiss</span>
@@ -1799,7 +1964,7 @@ serving/routes/ml.py       /api/v1/ml/demand-forecast returns MockDemandForecast
         <span class="c1"># IndexFlatIP on normalized vectors == cosine similarity, exact (no ANN</span>
         <span class="c1"># approximation) -- the right default at FAQ+offer corpus scale</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">index</span> <span class="o">=</span> <span class="n">faiss</span><span class="o">.</span><span class="n">IndexFlatIP</span><span class="p">(</span><span class="n">dim</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">embeddings</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">&quot;float32&quot;</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">embeddings</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"float32"</span><span class="p">))</span>
 </code></pre></div>
 
 <p><code>get_store(name, persist_path)</code> returns FAISS, Chroma, Qdrant, LanceDB, pgvector or a BM25 index, and the config line <code>VECTOR_STORE_BACKEND: str = "pgvector"  # faiss | chroma | pgvector | qdrant</code> is the only thing that changes between them. That is what made the five-way benchmark cheap to run, and it is why moving the default from Qdrant to pgvector was a config change rather than a rewrite.</p>
@@ -1832,7 +1997,7 @@ llama3.2                     0.573    45.6     0.386
     <span class="k">except</span> <span class="n">RedisError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
         <span class="c1"># Session memory is a nice-to-have (better follow-up resolution),</span>
         <span class="c1"># not required to answer</span>
-        <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">&quot;Redis unavailable, continuing without session memory: </span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Redis unavailable, continuing without session memory: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
         <span class="n">memory_store</span> <span class="o">=</span> <span class="kc">None</span>
 </code></pre></div>
 
@@ -1847,9 +2012,9 @@ llama3.2                     0.573    45.6     0.386
 <p>The assistant&rsquo;s voice channel takes a different route. Its code sends audio to Deepgram (or ElevenLabs) for transcription, and sherpa-onnx is there as the offline text-to-speech fallback when cloud TTS is unavailable, not as a speech recogniser. The research note behind it makes the point I agree with most: vendor WER figures don&rsquo;t transfer to your own phone audio, so the choice should be gated on a set of about 200 of your own clips.</p>
 <h2 id="mlflow-tracking-in-the-portfolio-ml-projects">MLflow: tracking in the portfolio ML projects<a class="h-anchor" href="#mlflow-tracking-in-the-portfolio-ml-projects" title="Permanent link">#</a></h2>
 <p>I use MLflow for experiment tracking in two portfolio projects on synthetic data. In the <a href="../articles/credit-risk-mlops-loop.html">credit-risk pipeline</a>, each candidate model gets its own run:</p>
-<div class="hl"><pre><span></span><code><span class="k">with</span> <span class="n">mlflow</span><span class="o">.</span><span class="n">start_run</span><span class="p">(</span><span class="n">run_name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">model_type</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">run_id</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">):</span>
-    <span class="n">mlflow</span><span class="o">.</span><span class="n">log_param</span><span class="p">(</span><span class="s2">&quot;model_type&quot;</span><span class="p">,</span> <span class="n">model_type</span><span class="p">)</span>
-    <span class="n">mlflow</span><span class="o">.</span><span class="n">log_param</span><span class="p">(</span><span class="s2">&quot;train_size&quot;</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">X_train</span><span class="p">))</span>
+<div class="hl"><pre><span></span><code><span class="k">with</span> <span class="n">mlflow</span><span class="o">.</span><span class="n">start_run</span><span class="p">(</span><span class="n">run_name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">model_type</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">run_id</span><span class="si">}</span><span class="s2">"</span><span class="p">):</span>
+    <span class="n">mlflow</span><span class="o">.</span><span class="n">log_param</span><span class="p">(</span><span class="s2">"model_type"</span><span class="p">,</span> <span class="n">model_type</span><span class="p">)</span>
+    <span class="n">mlflow</span><span class="o">.</span><span class="n">log_param</span><span class="p">(</span><span class="s2">"train_size"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">X_train</span><span class="p">))</span>
     <span class="o">...</span>
     <span class="k">for</span> <span class="n">metric_name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">metrics</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
@@ -1926,14 +2091,14 @@ llama3.2                     0.573    45.6     0.386
 <span class="w">           </span><span class="p">(</span><span class="n">o</span><span class="p">.</span><span class="n">coupons_sold</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">10</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">ifNull</span><span class="p">(</span><span class="n">o</span><span class="p">.</span><span class="n">rating</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">100</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">popularity</span>
 <span class="w">    </span><span class="k">FROM</span><span class="w"> </span><span class="n">offers</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">o</span>
 <span class="w">    </span><span class="k">INNER</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">partners</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">partner_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">partner_id</span>
-<span class="w">    </span><span class="k">WHERE</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;active&#39;</span>
+<span class="w">    </span><span class="k">WHERE</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'active'</span>
 <span class="w">      </span><span class="k">AND</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">deleted_at</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NULL</span>
 <span class="w">      </span><span class="k">AND</span><span class="w"> </span><span class="p">(</span><span class="n">o</span><span class="p">.</span><span class="n">expires_at</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">expires_at</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">now</span><span class="p">())</span>
 <span class="w">    </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">popularity</span><span class="w"> </span><span class="k">DESC</span>
 <span class="w">    </span><span class="k">LIMIT</span><span class="w"> </span><span class="err">{{</span><span class="k">limit</span><span class="err">}}</span>
 <span class="p">)</span>
 <span class="k">SELECT</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">offer_id</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">title_ar</span><span class="p">,</span>
-<span class="w">       </span><span class="n">countIf</span><span class="p">(</span><span class="n">b</span><span class="p">.</span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;active&#39;</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">active_branches</span>
+<span class="w">       </span><span class="n">countIf</span><span class="p">(</span><span class="n">b</span><span class="p">.</span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'active'</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">active_branches</span>
 <span class="k">FROM</span><span class="w"> </span><span class="n">top_offers</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">t</span>
 <span class="k">LEFT</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">branches</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">partner_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">partner_id</span>
 <span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">offer_id</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">title_ar</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">popularity</span>
@@ -1943,21 +2108,21 @@ llama3.2                     0.573    45.6     0.386
 <p>An offer can have many partner branches. If I joined branches first and limited afterwards, the engine would build the branch rows for every active offer and then throw most of them away. Limiting inside the CTE means the branch join only ever sees the shortlist.</p>
 <p>For analytical questions I lean on window functions. In the estates portfolio (synthetic data, DuckDB), mean time between failures per asset is a <code>LAG</code> over each asset&rsquo;s completed reactive jobs:</p>
 <div class="hl"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">asset_id</span><span class="p">,</span>
-<span class="w">       </span><span class="n">DATE_DIFF</span><span class="p">(</span><span class="s1">&#39;day&#39;</span><span class="p">,</span>
+<span class="w">       </span><span class="n">DATE_DIFF</span><span class="p">(</span><span class="s1">'day'</span><span class="p">,</span>
 <span class="w">         </span><span class="n">LAG</span><span class="p">(</span><span class="n">completed_ts</span><span class="p">)</span><span class="w"> </span><span class="n">OVER</span><span class="w"> </span><span class="p">(</span><span class="n">PARTITION</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">asset_id</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">completed_ts</span><span class="p">),</span>
 <span class="w">         </span><span class="n">completed_ts</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">gap_days</span>
 <span class="k">FROM</span><span class="w"> </span><span class="n">main</span><span class="p">.</span><span class="n">fct_work_order</span>
-<span class="k">WHERE</span><span class="w"> </span><span class="n">wo_type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;Reactive&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;Complete&#39;</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">wo_type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'Reactive'</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'Complete'</span>
 </code></pre></div>
 
 <h2 id="sql-a-model-cant-reshape">SQL a model can&rsquo;t reshape<a class="h-anchor" href="#sql-a-model-cant-reshape" title="Permanent link">#</a></h2>
 <p>The Waffarha assistant answers questions about a customer&rsquo;s own coupons and orders from live ClickHouse data. The model never writes SQL. Queries are fixed <code>.sql</code> templates in the repository, and a strict renderer fills them. From <code>sql.py</code>:</p>
 <div class="hl"><pre><span></span><code><span class="n">rendered</span> <span class="o">=</span> <span class="n">PLACEHOLDER_RE</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="n">substitute</span><span class="p">,</span> <span class="n">template</span><span class="p">)</span>
 <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
-    <span class="k">raise</span> <span class="n">SqlRenderError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;missing SQL parameters: </span><span class="si">{</span><span class="s1">&#39;, &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">missing</span><span class="p">)))</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="k">raise</span> <span class="n">SqlRenderError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"missing SQL parameters: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">missing</span><span class="p">)))</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="n">unused</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">-</span> <span class="n">used</span>
 <span class="k">if</span> <span class="n">unused</span><span class="p">:</span>
-    <span class="k">raise</span> <span class="n">SqlRenderError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;unused SQL parameters: </span><span class="si">{</span><span class="s1">&#39;, &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">unused</span><span class="p">))</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="k">raise</span> <span class="n">SqlRenderError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"unused SQL parameters: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">unused</span><span class="p">))</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </code></pre></div>
 
 <p>Every value goes through one escaping function. Table and column names are hard-coded in the template, so a value can change what a query returns but never what the statement is. The client opens its session with <code>readonly=2</code>, a server-side execution timeout and a result-row cap, so even a bad template can&rsquo;t write or run away.</p>
@@ -2107,11 +2272,11 @@ A model needs data from a database                                 -&gt; fixed t
 <p>Each component is shaped correctly on its own. Connecting the hops is the next step: a <code>raw</code> → <code>validated</code> stage, a RabbitMQ source for the Beam job (more below), and a dead-letter binding that matches the publisher&rsquo;s key.</p>
 <h2 id="decision-1-a-broker-in-front-of-everything-with-hard-limits">Decision 1: a broker in front of everything, with hard limits<a class="h-anchor" href="#decision-1-a-broker-in-front-of-everything-with-hard-limits" title="Permanent link">#</a></h2>
 <p>I put RabbitMQ between the producers and everything else, so that a replay running ten times faster than real time could not knock over a consumer. The queue arguments show the intent:</p>
-<div class="hl"><pre><span></span><code><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;well.sensor.raw&quot;</span><span class="p">,</span>
-<span class="nt">&quot;arguments&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="nt">&quot;x-message-ttl&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">86400000</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;x-max-length&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1000000</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;x-overflow&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;reject-publish&quot;</span>
+<div class="hl"><pre><span></span><code><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"well.sensor.raw"</span><span class="p">,</span>
+<span class="nt">"arguments"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nt">"x-message-ttl"</span><span class="p">:</span><span class="w"> </span><span class="mi">86400000</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"x-max-length"</span><span class="p">:</span><span class="w"> </span><span class="mi">1000000</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"x-overflow"</span><span class="p">:</span><span class="w"> </span><span class="s2">"reject-publish"</span>
 <span class="p">}</span>
 </code></pre></div>
 
@@ -2120,7 +2285,7 @@ A model needs data from a database                                 -&gt; fixed t
 <h2 id="decision-2-nifi-for-validation-and-routing-configured-from-a-script">Decision 2: NiFi for validation and routing, configured from a script<a class="h-anchor" href="#decision-2-nifi-for-validation-and-routing-configured-from-a-script" title="Permanent link">#</a></h2>
 <p>NiFi gives visual flows, provenance and back-pressure, and I wanted a three-node cluster to learn how clustering behaves. All three nodes are configured in Compose against a separate <code>cp-zookeeper</code> container.</p>
 <p>The flow artefact is <code>deploy-flows.py</code>, which calls the NiFi REST API to create two process groups. The sensor group gets <code>ConsumeAMQP</code>, <code>ValidateJson</code> and <code>UpdateAttribute</code>. The market group gets two <code>ConsumeAMQP</code> processors. The script ends with:</p>
-<div class="hl"><pre><span></span><code><span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Sensor ingestion flow deployed. Please configure routing in the NiFi UI.&quot;</span><span class="p">)</span>
+<div class="hl"><pre><span></span><code><span class="nb">print</span><span class="p">(</span><span class="s2">"Sensor ingestion flow deployed. Please configure routing in the NiFi UI."</span><span class="p">)</span>
 </code></pre></div>
 
 <p>So the routing to Elasticsearch, the anomaly and DLQ branches, and the warehouse path described in <code>docs/nifi-flows.md</code> are planned as UI work, to be exported as a versioned flow. The trade-off I accepted was speed over reproducibility: a NiFi flow that lives only on a canvas is gone after <code>docker compose down -v</code>, which is why the export comes first.</p>
@@ -2128,8 +2293,8 @@ A model needs data from a database                                 -&gt; fixed t
 <p>I wrote the detector in the Beam Python SDK so the same code could run on the DirectRunner locally and on Flink in the stack. <code>anomaly_pipeline.py</code> keys readings by <code>(well_id, sensor_type)</code> and uses 5-minute sliding windows that advance every minute. A processing-time trigger fires every 10 seconds in accumulating mode. Each window needs at least 30 samples before it scores anything. A reading is flagged when it hits any of four rules: a global z-score above 3, Tukey&rsquo;s 1.5×IQR fences, a z-score above 2.5 against the last 10 points, or a fixed per-sensor limit such as wellhead pressure above 600. Scores above 0.7 are labelled <code>critical</code>.</p>
 <p>On the Flink side, <code>flink-conf.yaml</code> sets 60-second exactly-once checkpoints on incremental RocksDB, and the job passes <code>--flink_parallelism 2</code>.</p>
 <p>The trade-off was portability against a much thinner Flink integration, and the code shows the cost. When the runner is Flink, the source is:</p>
-<div class="hl"><pre><span></span><code><span class="o">|</span> <span class="s1">&#39;ReadFromRabbitMQ&#39;</span> <span class="o">&gt;&gt;</span> <span class="n">beam</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">ReadFromPubSub</span><span class="p">(</span>
-    <span class="n">topic</span><span class="o">=</span><span class="s1">&#39;projects/petroleum/topics/sensor-data&#39;</span>
+<div class="hl"><pre><span></span><code><span class="o">|</span> <span class="s1">'ReadFromRabbitMQ'</span> <span class="o">&gt;&gt;</span> <span class="n">beam</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">ReadFromPubSub</span><span class="p">(</span>
+    <span class="n">topic</span><span class="o">=</span><span class="s1">'projects/petroleum/topics/sensor-data'</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -2259,15 +2424,15 @@ them up. Failed offers also go to a <code>dead_letters.json</code> file with the
 <div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">classify</span><span class="p">(</span><span class="n">voucher_price</span><span class="p">,</span> <span class="n">site_price</span><span class="p">,</span> <span class="n">tolerance_pct</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">watch_band_pct</span><span class="o">=</span><span class="mf">5.0</span><span class="p">):</span>
     <span class="c1"># No usable price on the partner site: nothing to compare.</span>
     <span class="k">if</span> <span class="n">site_price</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">site_price</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">return</span> <span class="s2">&quot;unmatched&quot;</span>
+        <span class="k">return</span> <span class="s2">"unmatched"</span>
     <span class="n">gap_pct</span> <span class="o">=</span> <span class="p">(</span><span class="n">voucher_price</span> <span class="o">-</span> <span class="n">site_price</span><span class="p">)</span> <span class="o">/</span> <span class="n">site_price</span> <span class="o">*</span> <span class="mi">100</span>
     <span class="c1"># Violation: voucher is not at least tolerance_pct cheaper than the site.</span>
     <span class="k">if</span> <span class="n">voucher_price</span> <span class="o">&gt;=</span> <span class="n">site_price</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">tolerance_pct</span> <span class="o">/</span> <span class="mi">100</span><span class="p">):</span>
-        <span class="k">return</span> <span class="s2">&quot;violation&quot;</span>
+        <span class="k">return</span> <span class="s2">"violation"</span>
     <span class="c1"># Watch: cheaper, but only by a small margin.</span>
     <span class="k">if</span> <span class="n">gap_pct</span> <span class="o">&gt;=</span> <span class="o">-</span><span class="n">watch_band_pct</span><span class="p">:</span>
-        <span class="k">return</span> <span class="s2">&quot;watch&quot;</span>
-    <span class="k">return</span> <span class="s2">&quot;clear&quot;</span>
+        <span class="k">return</span> <span class="s2">"watch"</span>
+    <span class="k">return</span> <span class="s2">"clear"</span>
 </code></pre></div>
 
 <p>A voucher that costs the same as the partner&rsquo;s site is a violation. So is one that&rsquo;s only
@@ -2396,7 +2561,7 @@ analysis:</p>
 <div class="hl"><pre><span></span><code><span class="k">for</span> <span class="p">(</span><span class="n">cat</span><span class="p">,</span> <span class="n">fam</span><span class="p">,</span> <span class="n">typ</span><span class="p">,</span> <span class="n">level</span><span class="p">),</span> <span class="n">items</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
     <span class="n">prices</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">el</span> <span class="ow">in</span> <span class="n">items</span><span class="p">:</span>
-        <span class="n">p</span><span class="p">,</span> <span class="n">ok</span> <span class="o">=</span> <span class="n">_parse_price</span><span class="p">((</span><span class="n">el</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;params&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Price&quot;</span><span class="p">))</span>
+        <span class="n">p</span><span class="p">,</span> <span class="n">ok</span> <span class="o">=</span> <span class="n">_parse_price</span><span class="p">((</span><span class="n">el</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"params"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Price"</span><span class="p">))</span>
         <span class="k">if</span> <span class="n">ok</span> <span class="ow">and</span> <span class="n">p</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">:</span>
             <span class="n">prices</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
     <span class="n">unit_price</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">prices</span><span class="p">)</span> <span class="k">if</span> <span class="n">prices</span> <span class="k">else</span> <span class="mf">0.0</span>
@@ -2566,128 +2731,6 @@ analysis:</p>
 <ul>
 <li>Case study: <a href="../projects/interiors-toolkit.html">Interiors Toolkit</a></li>
 </ul>]]></content:encoded>
-    </item>
-    <item>
-      <title>One warehouse, ten clinics: star schemas, bridge tables, zero BI timeouts</title>
-      <link>https://eng-zakaria.github.io/Portfolio/articles/one-warehouse-ten-clinics.html</link>
-      <guid isPermaLink="true">https://eng-zakaria.github.io/Portfolio/articles/one-warehouse-ten-clinics.html</guid>
-      <pubDate>Sun, 08 Nov 2026 09:00:00 +0200</pubDate>
-      <description>How I designed a central warehouse for a network of 10+ clinics at Nexlify: one star schema, bridge tables for staff who hold several roles, and one Power BI model with a clinic switcher. A design write-up, since the code stays with the client.</description>
-      <category>Data Warehousing</category><category>SQL</category><category>Power BI</category>
-      <content:encoded><![CDATA[<p><strong>Evidence: Production.</strong> This was a client engagement I worked on as a Data Engineer at Nexlify, from January 2025 to January 2026, for a healthcare clinic network. The warehouse ran in production for that client. The code, schemas and data belong to the client, so I have no repository to link and I won&rsquo;t show patient data or real table definitions. What follows is the design and the reasoning behind it, kept to what I can stand behind.</p>
-<h2 id="the-problem">The problem<a class="h-anchor" href="#the-problem" title="Permanent link">#</a></h2>
-<p>The client ran more than ten clinics, and each clinic kept its own data. Some of it lived in Excel sheets and CSV files. Some came from clinic management system APIs. The rest sat in a mix of database engines: MySQL, PostgreSQL, SQL Server and SQLite. Column names and structures differed from clinic to clinic, and much of the text was mixed Arabic and English, with numbers written in more than one format.</p>
-<p>That setup had three effects:</p>
-<ul>
-<li><strong>No company-wide view.</strong> Leadership could not answer simple cross-clinic questions without someone stitching spreadsheets together by hand.</li>
-<li><strong>Slow, fragile reporting.</strong> Dashboards built on the legacy SQL timed out often, which blocked executive reporting.</li>
-<li><strong>Low trust in the numbers.</strong> Inconsistent formats across sources meant the same metric could come out differently depending on where you pulled it from.</li>
-</ul>
-<p>The subject areas were the usual ones for a clinic business: customers, staff, revenue, orders, sales, schedules and appointments.</p>
-<p>For scale, the daily volumes across the network were modest: 50+ new customers, around 200 appointments and roughly 1,000 revenue and ledger records a day. The historical backlog was larger, in the millions of records, and that backlog was where most of the cleaning effort went.</p>
-<h2 id="architecture">Architecture<a class="h-anchor" href="#architecture" title="Permanent link">#</a></h2>
-<p>The shape is a standard batch warehouse. Airflow pulls from every clinic source into a staging layer, SQL transforms and Python cleaning scripts standardise the data, and the result loads into a PostgreSQL warehouse modelled as star schemas. Power BI sits on top.</p>
-<div class="hl"><pre><span></span><code> CLINIC SOURCES            ETL                         WAREHOUSE              BI
- ──────────────            ───                         ─────────              ──
- Clinic APIs  ─┐
- Excel / CSV  ─┤
- MySQL        ─┤      ┌──────────────┐  stage   ┌───────────────┐
- PostgreSQL   ─┼────► │ Airflow      │ ───────► │ SQL transforms│
- SQL Server   ─┤      │ ingest       │          │ (CTEs, joins) │
- SQLite       ─┘      └──────────────┘          └───────┬───────┘
-                                                        │
-                                                        ▼
-                                              ┌──────────────────┐
-                                              │ Python cleanse   │
-                                              │ AR/EN text,      │
-                                              │ numeric formats, │
-                                              │ quality checks   │
-                                              └────────┬─────────┘
-                                                       │ load
-                                                       ▼
-                                   ┌───────────────────────────────────┐
-                                   │ PostgreSQL warehouse              │
-                                   │  star schemas                     │
-                                   │  facts + dimensions + bridges     │      serve
-                                   │                                   │ ───────────► Power BI
-                                   └───────────────────────────────────┘            (clinic switcher)
-</code></pre></div>
-
-<p>The pieces, briefly:</p>
-<ul>
-<li><strong>Ingestion.</strong> Airflow handled scheduling and ingestion from Excel, CSV and the clinic system APIs, as well as the database sources.</li>
-<li><strong>Staging and mapping.</strong> A staging layer with unified schema definitions and mapping rules translated each clinic&rsquo;s columns into one shared vocabulary. I wrote the source-to-warehouse mapping as an explicit artefact, not as logic buried in queries.</li>
-<li><strong>Cleaning.</strong> Custom Python scripts normalised data types, handled the mixed Arabic and English text, enforced naming conventions, and ran data quality checks before anything was loaded.</li>
-<li><strong>Warehouse.</strong> Dimensional modelling with star schemas: fact tables, dimension tables, and bridge tables where a relationship was many-to-many.</li>
-<li><strong>Serving.</strong> Power BI reports built on one model, with a clinic switcher.</li>
-</ul>
-<h2 id="decision-1-one-shared-star-schema-not-one-model-per-clinic">Decision 1: one shared star schema, not one model per clinic<a class="h-anchor" href="#decision-1-one-shared-star-schema-not-one-model-per-clinic" title="Permanent link">#</a></h2>
-<p>The easy path with ten-plus clinics is to build a reporting model per clinic and then try to roll them up. I went the other way: every clinic maps into the same facts and dimensions, and &ldquo;clinic&rdquo; is just a dimension.</p>
-<p>The cost of this choice is paid up front. Every source has to be mapped onto the shared schema before it can be loaded, and with sources this varied that mapping was real work. It is also why the staging layer and the written mapping rules mattered so much. Without them, the shared model would have drifted the first time a clinic changed a spreadsheet layout.</p>
-<p>What it bought was that a cross-clinic question became a normal query. Company-wide totals and single-clinic views came from the same tables, so they could not disagree with each other.</p>
-<p>The schema also had to move. Requirements changed during the year, and the star/snowflake design was adapted as the work grew. I also evaluated MySQL against PostgreSQL as the warehouse engine. The warehouse ended up on PostgreSQL.</p>
-<div class="admonition note">
-<p class="admonition-title">Why a star and not just a normalised copy</p>
-<p>The sources were already normalised, in their own different ways. Copying them into one database would have centralised the mess, not removed it. A star schema forces the questions that matter for reporting: what is the grain of each fact, and which dimensions describe it.</p>
-</div>
-<h2 id="decision-2-bridge-tables-for-staff-with-more-than-one-role">Decision 2: bridge tables for staff with more than one role<a class="h-anchor" href="#decision-2-bridge-tables-for-staff-with-more-than-one-role" title="Permanent link">#</a></h2>
-<p>Staff were the hardest part of the model. One person could hold several roles, and could work across more than one clinic. A plain staff dimension with a single role column cannot represent that. You either pick one role and lose information, or you duplicate the staff row and start double counting.</p>
-<p>I modelled it with bridge (junction) tables between staff, roles and clinics. The facts link to staff, and the bridge carries the many-to-many relationship to roles and clinics.</p>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Option</th>
-<th>What goes wrong</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>One role column on the staff dimension</td>
-<td>Staff with several roles get flattened to one; reports by role are wrong</td>
-</tr>
-<tr>
-<td>One staff row per role</td>
-<td>Headcount and any staff-level measure get double counted</td>
-</tr>
-<tr>
-<td>Bridge table between staff, roles and clinics</td>
-<td>Correct attribution, at the price of an extra join and more care in the BI layer</td>
-</tr>
-</tbody>
-</table></div>
-<p>The trade-off is real. Bridge tables add a join, and in a BI tool they need care, because a careless measure that crosses a bridge will still double count. The win is that attribution downstream is accurate: a report sliced by role or by clinic reflects what staff actually do, not an arbitrary single label.</p>
-<h2 id="decision-3-fix-the-queries-before-blaming-the-volume">Decision 3: fix the queries before blaming the volume<a class="h-anchor" href="#decision-3-fix-the-queries-before-blaming-the-volume" title="Permanent link">#</a></h2>
-<p>The timeouts were the problem everyone felt. Legacy SQL was timing out as data grew, and it was blocking executive reports.</p>
-<p>With daily volumes in the hundreds to low thousands of rows, I treated this as a query-shape problem first, not a hardware one. I refactored the legacy pipelines across PostgreSQL, SQL Server, MySQL and SQLite: breaking large queries into CTEs so each step was readable and testable, reworking the JOIN logic, and adding indexes where they were missing.</p>
-<p>The trade-off here is that this work is unglamorous and spread over four SQL dialects, each with its own quirks. It does not show up as a new component on an architecture diagram. It is also the change that the reported results credit most directly.</p>
-<div class="admonition tip">
-<p class="admonition-title">CTEs are for people first</p>
-<p>The main value of restructuring with CTEs was that I could reason about each step and check its row counts on its own. Faster plans followed from seeing where the joins were fanning out.</p>
-</div>
-<h2 id="results">Results<a class="h-anchor" href="#results" title="Permanent link">#</a></h2>
-<p>These are the outcomes reported for the engagement:</p>
-<ul>
-<li><strong>Reporting cycles about 40% faster</strong> across the network.</li>
-<li><strong>Query latency down about 30%</strong> after the SQL refactor.</li>
-<li><strong>Zero dashboard timeouts</strong> afterwards. They were eliminated, not just reduced.</li>
-<li><strong>10+ clinic sources</strong> feeding one warehouse.</li>
-<li><strong>Millions of historical records</strong> cleaned and standardised before loading.</li>
-<li><strong>One Power BI model</strong> serving every clinic and the company-wide view, through a clinic switcher.</li>
-</ul>
-<div class="admonition warning">
-<p class="admonition-title">How to read these numbers</p>
-<p>These figures are the outcomes as I report them on my CV and portfolio. I don&rsquo;t have the before-and-after benchmark logs or query plans to publish, because they stayed with the client. Treat them as reported results, not as a reproducible benchmark.</p>
-</div>
-<p>The result I value most isn&rsquo;t a percentage. Before the warehouse, the client had no company-wide view at all. Afterwards, operators at a single clinic and leadership looking across the network were reading the same model.</p>
-<h2 id="what-id-do-next">What I&rsquo;d do next<a class="h-anchor" href="#what-id-do-next" title="Permanent link">#</a></h2>
-<p>Looking back, three things would make this stronger, and I have since applied some of them in later work:</p>
-<ol>
-<li><strong>Automated tests on the model.</strong> The quality checks ran in Python before load. I&rsquo;d add declarative tests on the warehouse itself (uniqueness of keys, valid references through the bridge tables, row-count reconciliation from source to fact) so a broken mapping fails loudly in the pipeline, not quietly in a dashboard.</li>
-<li><strong>Keep the benchmark evidence.</strong> I&rsquo;d record query timings and plans before and after each refactor as part of the work, so a claim like &ldquo;30% lower latency&rdquo; comes with its own receipts.</li>
-<li><strong>Document the BI rules for the bridges.</strong> The bridge tables are only safe if every measure respects them. I&rsquo;d write down, next to the model, which measures may cross a bridge and how, so the next person building a report doesn&rsquo;t reintroduce double counting.</li>
-</ol>
-<h2 id="case-study">Case study<a class="h-anchor" href="#case-study" title="Permanent link">#</a></h2>
-<p>The case page has the architecture diagram, the stack, and the challenge and solution breakdown: <a href="../projects/nexlify-dw.html">Healthcare Clinic Data Warehouse case study</a>. There is no public code for this one; it was client work.</p>]]></content:encoded>
     </item>
   </channel>
 </rss>
