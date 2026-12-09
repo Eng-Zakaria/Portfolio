@@ -367,6 +367,20 @@
         models through configuration changes, making the system adaptable as requirements evolve.
       </p>
     </section>
+
+    <!-- WHAT CAME NEXT -->
+    <section class="content-section">
+      <h3>What Came Next: One Assistant, Every Channel</h3>
+      <p>
+        From November 2026 I merged seven chatbot prototypes (the RAG cascade, Waffy's guarded tool loop, the fine-tuned Qwen3-4B pipeline and others) into one unified assistant. It is a FastAPI and React app that answers in Arabic, English and Franco-Arabic. As of December 2026 it runs on a staging link for testers.
+      </p>
+      <ul>
+        <li><strong>Channels on one engine:</strong> the app chat, the web chat, WhatsApp and Telegram all share one channel core. A messaging account links to a Waffarha account only through a one-time code, and the bot asks "link to &lt;name&gt;'s account?" before using it, so a link sent by a stranger can't capture someone's chat. Both channels currently run in simulators; real WhatsApp and Telegram accounts aren't connected yet.</li>
+        <li><strong>Merchant search:</strong> it answers "does Waffarha sell this?" from the live nightly catalog in about 10–15 ms per query. A merchant Waffarha doesn't carry (192 known Egyptian brands) or an unknown name gets similar offers clearly labelled as similar, never passed off as the asked brand's. All 60 searches in the evaluation pass.</li>
+        <li><strong>SDKs for the app teams:</strong> Laravel and Flutter clients for chat, search and channel linking, each with its own tests. The backend has 690+ tests.</li>
+        <li><strong>Safe tester mode:</strong> a public staging link with synthetic demo accounts and a feedback log. It refuses to start if demo accounts are on next to real customer data, and a production guard keeps it off in production. It is deployed on FastAPI Cloud from a slim 8-package bundle that runs in about 120 MB of memory.</li>
+      </ul>
+    </section>
   </main>
 
   <!-- FOOTER -->

@@ -91,6 +91,8 @@
         <span class="tech-tag"><i class="fas fa-database"></i> ClickHouse</span>
         <span class="tech-tag"><i class="fas fa-rocket"></i> FastAPI</span>
         <span class="tech-tag"><i class="fab fa-python"></i> NumPy · scikit-learn</span>
+        <span class="tech-tag"><i class="fas fa-database"></i> BigQuery</span>
+        <span class="tech-tag"><i class="fas fa-plug"></i> CleverTap</span>
         <span class="tech-tag"><i class="fab fa-jenkins"></i> Jenkins</span>
         <span class="tech-tag"><i class="fab fa-docker"></i> Docker</span>
       </div>
@@ -109,7 +111,7 @@
         <div class="metric-card"><div class="metric-value">00:00</div><div class="metric-label">Nightly run, Cairo time</div></div>
         <div class="metric-card"><div class="metric-value">2</div><div class="metric-label">Clouds in one job (GCP + AWS)</div></div>
         <div class="metric-card"><div class="metric-value">5,000</div><div class="metric-label">Rows per upsert batch</div></div>
-        <div class="metric-card"><div class="metric-value">23.6K</div><div class="metric-label">Users in V2 training set</div></div>
+        <div class="metric-card"><div class="metric-value">61.6%</div><div class="metric-label">Agent hit@20 in backtest (vs 57.6%)</div></div>
       </div>
     </section>
 
@@ -147,10 +149,16 @@
     </section>
 
     <section class="content-section">
-      <h3>V2: Purchase-Based Hybrid Ranker</h3>
+      <h3>Next Generation: A Recommendation Agent With Reasons</h3>
       <p>
-        A second generation is code-complete alongside the nightly V1 job: purchase-based collaborative filtering with popularity damping, a content boost from the customer's last purchases, MMR diversification (λ = 0.7) with a per-merchant cap, and a trending fallback for new users. A gradient-boosted ranker scores five features (CF, popularity, discount, units sold, content). The local training manifest covers 23,624 users, 431 items, and 32,671 similarity edges.
+        In November 2026 the ranker was replaced by an agent that combines seven signals: the next offer people usually view, offers viewed again, bought together, same merchant, section taste, trending, and discount. It keeps only active offers, allows at most 3 per merchant, and gives every pick a reason in English and Arabic. One engine serves the nightly job, a 15-minute intraday refresh, the demo studio and the backtest.
       </p>
+      <ul>
+        <li><strong>Measured, not assumed:</strong> a time-split backtest on real Egypt users. Weights were tuned on one week and the result is reported on 20,000 other users over the next two weeks. Hit@20 was <strong>61.6%</strong>, against 57.6% for the previous model and 52.7% for "most popular". New-offer recall rose from 17.7% to 22.1%.</li>
+        <li><strong>More history, more users:</strong> the live model trains on Airbridge views and orders, 30.18M recovered bucket views, and 1.33M carts plus 170,117 orders recovered by the <a href="engagement-migration.html">MoEngage Saver</a>. The retrained model covers 2.84M users.</li>
+        <li><strong>Moved with the platform:</strong> events now come from CleverTap, with one model per country (Egypt, KSA, Oman, Bahrain) and offer titles and currencies for each.</li>
+        <li><strong>Recommender Studio:</strong> an internal app to replay a real (anonymised) customer on a time slider, compare the agent with the old model and with "most popular", and sign in as a customer to see picks change as they browse.</li>
+      </ul>
     </section>
 
     <section class="content-section">

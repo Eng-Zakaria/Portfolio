@@ -153,21 +153,21 @@
       </div>
     </div>
   </section>
-    <div class="hood-street-intro"><div class="hood-section-shell"><div class="hood-section-index"><span>05</span><i></i><span>THE STREET · SELECTED BUILDS</span></div><div class="hood-street-heading"><h2>Every build,<br><em>status on the label.</em></h2><p>Production systems first, then portfolio and lab builds. Open a storefront for the full engineering story.</p><div class="hood-street-count"><b id="street-count">27</b><span>builds</span></div></div></div></div>
+    <div class="hood-street-intro"><div class="hood-section-shell"><div class="hood-section-index"><span>05</span><i></i><span>THE STREET · SELECTED BUILDS</span></div><div class="hood-street-heading"><h2>Every build,<br><em>status on the label.</em></h2><p>Production systems first, then portfolio and lab builds. Open a storefront for the full engineering story.</p><div class="hood-street-count"><b id="street-count">28</b><span>builds</span></div></div></div></div>
     <section id="projects">
     <div class="container">
       <div class="sec-label">// selected work</div>
       <h2>Projects</h2>
-      <p class="projects-sub">27 builds, each labelled with its status: 5 running in production for employers and clients, plus portfolio and lab builds on synthetic or public data. RAG that answers from live data, nightly recommendations, partner price checks, governed lakehouse patterns. Filter by track:</p>
+      <p class="projects-sub">28 builds, each labelled with its status: 5 running in production for employers and clients, plus portfolio and lab builds on synthetic or public data. RAG that answers from live data, nightly recommendations, partner price checks, governed lakehouse patterns. Filter by track:</p>
       <div class="project-filters" role="tablist" aria-label="Filter projects">
-        <button class="filter-btn active" data-filter="all">All (27)</button>
+        <button class="filter-btn active" data-filter="all">All (28)</button>
         <button class="filter-btn" data-filter="rag">RAG / AI (5)</button>
         <button class="filter-btn" data-filter="streaming">Streaming (5)</button>
-        <button class="filter-btn" data-filter="batch">Batch ETL (19)</button>
-        <button class="filter-btn" data-filter="platform">Platforms (18)</button>
+        <button class="filter-btn" data-filter="batch">Batch ETL (20)</button>
+        <button class="filter-btn" data-filter="platform">Platforms (19)</button>
         <button class="filter-btn" data-filter="price">Price Intel (3)</button>
       </div>
-      <div class="hood-project-instruction"><span>27 storefronts — pick a track to filter</span><span><b id="street-shown">27</b> / 27 showing</span></div>
+      <div class="hood-project-instruction"><span>28 storefronts — pick a track to filter</span><span><b id="street-shown">28</b> / 28 showing</span></div>
       <div class="hood-project-progress" aria-hidden="true"><i id="street-bar"></i></div>
       <div class="projects-grid" id="projects-grid">
 
@@ -175,7 +175,7 @@
           <div class="project-num">01 — PRODUCTION RAG</div>
           <div class="project-name"><i class="fas fa-comments"></i>Waffarha Assistant — Bilingual RAG at Scale</div>
           <div class="project-desc">
-            Egypt's leading deals platform, answered live: 13.7M rows across 19 ClickHouse tables + 9,106 docs in a bge-m3/Qdrant index. 87.8% retrieval hit rate on a 225-case bilingual suite, deterministic gates resolve routine queries without an LLM call — Arabic voice-ready.
+            Egypt's leading deals platform, answered live: 13.7M rows across 19 ClickHouse tables + 9,106 docs in a bge-m3/Qdrant index. 87.8% retrieval hit rate on a 225-case bilingual suite, deterministic gates resolve routine queries without an LLM call. Now merged into one assistant with app, web, WhatsApp and Telegram channels, a 10–15 ms merchant search, and Laravel and Flutter SDKs, live on a staging link for testers.
           </div>
           <div class="project-stack">
             <span class="stack-tag"><i class="fas fa-rocket"></i> FastAPI</span>
@@ -196,7 +196,7 @@
           <div class="project-num">02 — PRODUCTION · RECOMMENDATIONS</div>
           <div class="project-name"><i class="fas fa-wand-magic-sparkles"></i>Waffarha Recommender — Nightly, Multi-Cloud, Live</div>
           <div class="project-desc">
-            Every night at 00:00 Cairo time: MoEngage event exports pulled from Google Cloud Storage, user histories deduped, item-to-item co-view similarity built, expired offers filtered against ClickHouse, and top-N picks upserted into MySQL on AWS RDS in 5,000-row batches. Shipped through Jenkins + Docker. A hybrid V2 ranker (CF + content + MMR, trained on 23.6K users) is code-complete and ready to swap in.
+            Every night at 00:00 Cairo time: MoEngage event exports pulled from Google Cloud Storage, user histories deduped, item-to-item co-view similarity built, expired offers filtered against ClickHouse, and top-N picks upserted into MySQL on AWS RDS in 5,000-row batches. Shipped through Jenkins + Docker. Since Nov 2026 it ranks with a recommendation agent that explains every pick in English and Arabic: hit@20 of 61.6% vs 57.6% for the old model in a backtest on 20K held-out users, retrained on 2.84M users' history, with events from CleverTap.
           </div>
           <div class="project-stack">
             <span class="stack-tag"><i class="fab fa-google"></i> GCS</span>
@@ -212,8 +212,26 @@
           </div>
         </div>
 
+        <div class="project-card reveal" data-category="batch platform">
+          <div class="project-num">03 — PRODUCTION DATA · MIGRATION</div>
+          <div class="project-name"><i class="fas fa-right-left"></i>Engagement Data Migration — MoEngage → CleverTap</div>
+          <div class="project-desc">
+            Brought two years of customer events (4.07B counted) from MoEngage to CleverTap without losing or inventing one. A read-only backup app saves each month and checks every day against MoEngage's own totals (within 0.5%). On CleverTap's test project: 0 mapping mismatches across 147 event names, and 1,917 of 1,917 records read back identical. A daily pipeline now copies CleverTap into ClickHouse.
+          </div>
+          <div class="project-stack">
+            <span class="stack-tag"><i class="fab fa-python"></i> Python</span>
+            <span class="stack-tag"><i class="fas fa-database"></i> ClickHouse</span>
+            <span class="stack-tag"><i class="fab fa-google"></i> GCS · BigQuery</span>
+            <span class="stack-tag"><i class="fas fa-plug"></i> MoEngage · CleverTap APIs</span>
+            <span class="stack-tag"><i class="fas fa-scale-balanced"></i> Reconciliation</span>
+          </div>
+          <div class="project-links">
+            <a href="projects/engagement-migration.html" class="proj-link">Case Study ↗</a>
+          </div>
+        </div>
+
         <div class="project-card reveal" data-category="rag batch">
-          <div class="project-num">03 — PRODUCTION DATA · PII REDACTION</div>
+          <div class="project-num">04 — PRODUCTION DATA · PII REDACTION</div>
           <div class="project-name"><i class="fas fa-user-shield"></i>Support Intelligence — 160,944 Real Chats, Zero PII Leaks</div>
           <div class="project-desc">
             Turned 160,944 real customer-support chats (Egypt + Saudi, Mar–Oct 2026) into PII-free analytics, then built a redacted multi-turn training set of 117,915 resolved conversations. An audit across 8 PII patterns found zero leaks; training on it waits for a human review of samples. Separately, a LoRA fine-tune of Qwen3-4B on FAQ-grounded data runs through Ollama inside Chatwoot.
@@ -231,7 +249,7 @@
         </div>
 
         <div class="project-card reveal reveal-d1" data-category="rag">
-          <div class="project-num">04 — AGENT PROTOTYPE · GUARDRAILS</div>
+          <div class="project-num">05 — AGENT PROTOTYPE · GUARDRAILS</div>
           <div class="project-name"><i class="fas fa-shield-halved"></i>Waffy — A Support Agent That Can't Go Rogue</div>
           <div class="project-desc">
             Hand-written tool-calling loop over read-only ClickHouse: customer identity injected server-side, refunds and purchases dry-run only, personal data redacted from every final answer, responses streamed over SSE. 212 automated tests pass; the eval dry run clears 53/53 cases, including 10/10 critical safety cases.
@@ -248,7 +266,7 @@
         </div>
 
         <div class="project-card reveal reveal-d1" data-category="batch platform">
-          <div class="project-num">05 — PRODUCTION · NEXLIFY</div>
+          <div class="project-num">06 — PRODUCTION · NEXLIFY</div>
           <div class="project-name"><i class="fas fa-hospital"></i>Clinic Network Warehouse — Zero-Timeout BI</div>
           <div class="project-desc">
             Unified 10+ clinic systems into one PostgreSQL warehouse with clean star schemas. Reporting cycles 40% faster, dashboard timeouts eliminated entirely — one model serves every clinic plus company-wide rollups.
@@ -266,7 +284,7 @@
         </div>
 
         <div class="project-card reveal reveal-d2" data-category="batch">
-          <div class="project-num">06 — BLOCKCHAIN FORENSICS</div>
+          <div class="project-num">07 — BLOCKCHAIN FORENSICS</div>
           <div class="project-name"><i class="fas fa-link"></i>Ethereum Forensics — Neo4j vs Spark Harness</div>
           <div class="project-desc">
             Bronze→Silver→Gold pipeline for on-chain threat detection, with unit-tested smurfing, fan-out and peel-chain detectors and a harness for timing Neo4j against Spark on multi-hop money-flow queries.
@@ -286,7 +304,7 @@
         </div>
 
         <div class="project-card reveal" data-category="batch platform">
-          <div class="project-num">07 — MLOps</div>
+          <div class="project-num">08 — MLOps</div>
           <div class="project-name"><i class="fas fa-credit-card"></i>Credit Risk — Score-and-Decide Pipeline</div>
           <div class="project-desc">
             Portfolio build on synthetic credit data: an XGBoost/LightGBM/CatBoost training pipeline with an AUC/Gini/KS deploy gate, MLflow tracking, Airflow train and monitor DAGs, DuckDB marts and a FastAPI endpoint that returns approve, review or decline.
@@ -306,7 +324,7 @@
         </div>
 
         <div class="project-card wide reveal" data-category="streaming">
-          <div class="project-num">08 — REAL-TIME STREAMING</div>
+          <div class="project-num">09 — REAL-TIME STREAMING</div>
           <div class="project-name"><i class="fas fa-shield-alt"></i>Fraud Shield — Kafka Fraud Scoring</div>
           <div class="project-desc">
             A Kafka consumer and a FastAPI service score each synthetic transaction with a scikit-learn model tracked in MLflow. Aggregate alerts (fraud-rate spikes, AUC drops, health checks) go to Slack, email or webhook; Airflow retrains every 6 hours; a Plotly/Dash dashboard shows it all.
@@ -328,7 +346,7 @@
         </div>
 
         <div class="project-card reveal" data-category="streaming">
-          <div class="project-num">09 — STREAMING PIPELINE</div>
+          <div class="project-num">10 — STREAMING PIPELINE</div>
           <div class="project-name"><i class="fas fa-plane"></i>Live Flight Radar — ADS-B Streaming</div>
           <div class="project-desc">
             Live ADS-B feed (250 nm around Cairo, every 10 s) → Flume → Kafka → Spark Structured Streaming → InfluxDB, shown in Grafana as a live map of current aircraft plus per-type speed and altitude charts. A second Flume agent archives raw JSON to HDFS through a durable file channel.
@@ -348,7 +366,7 @@
         </div>
 
         <div class="project-card reveal reveal-d1" data-category="batch">
-          <div class="project-num">10 — BATCH ETL</div>
+          <div class="project-num">11 — BATCH ETL</div>
           <div class="project-name"><i class="fab fa-reddit-alien"></i>Reddit Signals — PySpark Medallion</div>
           <div class="project-desc">
             7-stage PySpark batch over 10 live subreddits: bronze → silver → partitioned gold Parquet, engagement scoring, rank/dense_rank windows, broadcast enrichment and topic-tagging UDFs. Answers "what's on top today" per community.
@@ -367,7 +385,7 @@
         </div>
 
         <div class="project-card reveal" data-category="price batch">
-          <div class="project-num">11 — PRODUCTION · PRICE INTELLIGENCE</div>
+          <div class="project-num">12 — PRODUCTION · PRICE INTELLIGENCE</div>
           <div class="project-name"><i class="fas fa-tags"></i>Partner Price Guard — Revenue Protection</div>
           <div class="project-desc">
             Weekly reachability audit + daily 6-stage pipeline catching partner price violations: tiered matching (code → override → fuzzy), BeautifulSoup + Playwright scraping, resumable checkpoints, HTML/Excel evidence packs.
@@ -385,7 +403,7 @@
         </div>
 
         <div class="project-card reveal reveal-d1" data-category="price">
-          <div class="project-num">12 — PILOT · MARKET INTELLIGENCE</div>
+          <div class="project-num">13 — PILOT · MARKET INTELLIGENCE</div>
           <div class="project-name"><i class="fas fa-chart-line"></i>Brand Radar — Reviews to Revenue Signal</div>
           <div class="project-desc">
             App Store, Google Play, Reddit, and News funneled into one multilingual sentiment engine (AraBERT + RoBERTa routing) with a Streamlit command view, so reputation shifts show up on a dashboard, not by surprise.
@@ -403,7 +421,7 @@
         </div>
 
         <div class="project-card reveal" data-category="rag">
-          <div class="project-num">13 — GRADUATION PROJECT · A+</div>
+          <div class="project-num">14 — GRADUATION PROJECT · A+</div>
           <div class="project-name"><i class="fas fa-mosque"></i>Hadith QA — Arabic Q&amp;A Web App</div>
           <div class="project-desc">
             Graduation project, graded A+: a Django web app where users ask hadith questions answered by our six-person team's hosted Arabic QA model, with per-user history and search. Its gaps (no visible sources, no evaluation) shaped how I built RAG at Waffarha.
@@ -422,7 +440,7 @@
         </div>
 
         <div class="project-card wide reveal reveal-d2" data-category="platform batch">
-          <div class="project-num">14 — PORTFOLIO DESIGN · TELECOM</div>
+          <div class="project-num">15 — PORTFOLIO DESIGN · TELECOM</div>
           <div class="project-name"><i class="fas fa-network-wired"></i>Telecom Lakehouse Blueprint — 8 Domains</div>
           <div class="project-desc">
             Telecom lakehouse design on synthetic data: 25 dbt models drafted across 8 domain folders over Bronze/Silver/Gold, 8 scikit-learn models including revenue-leakage detection with 80 pytest tests, and Azure Terraform modules for the next step.
@@ -442,7 +460,7 @@
         </div>
 
         <div class="project-card wide reveal" data-category="platform batch streaming">
-          <div class="project-num">15 — ENERGY · SCAFFOLD</div>
+          <div class="project-num">16 — ENERGY · SCAFFOLD</div>
           <div class="project-name"><i class="fas fa-oil-can"></i>Petroleum Pulse — Wells + Markets Scaffold</div>
           <div class="project-desc">
             Well telemetry meets market data: ~560K synthetic Volve-style sensor rows and EIA/Baker Hughes scrapers routed through bounded RabbitMQ queues (3 exchanges, 8 queues), a 3-node NiFi cluster, and a windowed Beam anomaly detector written for the Flink runner. 20-service Compose stack with Prometheus and Grafana.
@@ -463,7 +481,7 @@
         </div>
 
         <div class="project-card wide reveal reveal-d1" data-category="price platform batch">
-          <div class="project-num">16 — PRICE INTEL · PORTFOLIO</div>
+          <div class="project-num">17 — PRICE INTEL · PORTFOLIO</div>
           <div class="project-name"><i class="fas fa-dog"></i>Watchdog — Raw-First Price Tracking</div>
           <div class="project-desc">
             Multi-site price tracker: Playwright on Celery/Redis, a 6-stage Airflow DAG, raw HTML stored before parsing so selector fixes can re-parse 30 days of pages, a Postgres star schema, Telegram/email threshold alerts and a Streamlit dashboard. 24 unit tests pass.
@@ -483,7 +501,7 @@
         </div>
 
         <div class="project-card wide reveal" data-category="platform streaming batch">
-          <div class="project-num">17 — RETAIL ANALYTICS · PORTFOLIO</div>
+          <div class="project-num">18 — RETAIL ANALYTICS · PORTFOLIO</div>
           <div class="project-name"><i class="fas fa-store"></i>Retail Command — POS Streaming to Delta</div>
           <div class="project-desc">
             Simulated POS and e-commerce events streaming through a 15-service stack: Kafka → Spark windowed aggregates & Flink → Delta-format writes + Postgres → FastAPI. Also built: a Debezium Postgres CDC connector and a demand-forecasting module.
@@ -503,7 +521,7 @@
         </div>
 
         <div class="project-card reveal reveal-d1" data-category="platform streaming">
-          <div class="project-num">18 — AQUACULTURE IOT · PROTOTYPE</div>
+          <div class="project-num">19 — AQUACULTURE IOT · PROTOTYPE</div>
           <div class="project-name"><i class="fas fa-fish"></i>AquaWatch — Pond Alerts Prototype</div>
           <div class="project-desc">
             Fish-farm water-quality prototype on simulated sensors: Airflow loads readings into TimescaleDB, and a threshold alert module applies a 15-minute per-pond, per-parameter cooldown with email alerts, plus FastAPI read endpoints.
@@ -522,7 +540,7 @@
         </div>
 
         <div class="project-card reveal reveal-d2" data-category="platform batch">
-          <div class="project-num">19 — PRIVACY PROTOTYPE</div>
+          <div class="project-num">20 — PRIVACY PROTOTYPE</div>
           <div class="project-name"><i class="fas fa-shield-alt"></i>ChainGuard — Privacy Layer for Crypto Data</div>
           <div class="project-desc">
             Prototype privacy layer for on-chain analytics: Ethereum, Bitcoin and market feeds pass 8 regex PII patterns and address masking, with an audit-log table and a 365-day retention ledger in Postgres.
@@ -542,7 +560,7 @@
         </div>
 
         <div class="project-card reveal" data-category="platform batch">
-          <div class="project-num">20 — BIM QA · PORTFOLIO</div>
+          <div class="project-num">21 — BIM QA · PORTFOLIO</div>
           <div class="project-name"><i class="fas fa-building"></i>Model Health Score — Revit, Graded 0–100</div>
           <div class="project-desc">
             A pyRevit audit for Revit models: problem-element, parameter-consistency and view checks through the Revit API, scored 0–100 (−10 per critical, −2 per warning) with a JSON report and a WPF dashboard.
@@ -561,7 +579,7 @@
         </div>
 
         <div class="project-card wide reveal" data-category="platform batch">
-          <div class="project-num">21 — BIM GENERATION · PORTFOLIO</div>
+          <div class="project-num">22 — BIM GENERATION · PORTFOLIO</div>
           <div class="project-name"><i class="fas fa-cubes"></i>Interiors Engine — 10 Specs → 9 Revit Models + Auto-BOQ</div>
           <div class="project-desc">
             Parametric generation from JSON: 10 interior specs (45 m² studio → 250 m² villa) driving 9 pyRevit-built RVT models, IFC4 for all 10, plan renders, and a $156,733 BOQ at demo prices, with zero validation, audit or build-log errors and 54 passing tests.
@@ -580,7 +598,7 @@
         </div>
 
         <div class="project-card wide reveal" data-category="platform batch">
-          <div class="project-num">22 — FINTECH SCAFFOLD</div>
+          <div class="project-num">23 — FINTECH SCAFFOLD</div>
           <div class="project-name"><i class="fas fa-landmark"></i>E-Finance — 6-Service Bank Scaffold</div>
           <div class="project-desc">
             A digital-bank scaffold in Docker Compose: a FastAPI core-banking API with JWT, 2FA and two-leg transfers in one commit, a Spring Boot service publishing to Kafka, rule-plus-ML fraud scoring, BNPL scoring, Web3 wallets, and Airflow interest, ETL and fraud-alert DAGs.
@@ -600,7 +618,7 @@
         </div>
 
         <div class="project-card reveal reveal-d1" data-category="platform batch">
-          <div class="project-num">23 — LEAD MAPPING · FREELANCE</div>
+          <div class="project-num">24 — LEAD MAPPING · FREELANCE</div>
           <div class="project-name"><i class="fas fa-phone"></i>Wholesale Radar — Egypt Apparel Leads</div>
           <div class="project-desc">
             Freelance lead mapping for Egyptian apparel wholesale from public business directories: 3,163 shops outside Cairo and Giza across 246 areas, Arabic dedup with a review queue, and per-governorate CSV exports for the sales team.
@@ -618,7 +636,7 @@
         </div>
 
         <div class="project-card reveal reveal-d2" data-category="platform batch">
-          <div class="project-num">24 — ESTATES ETL · PORTFOLIO</div>
+          <div class="project-num">25 — ESTATES ETL · PORTFOLIO</div>
           <div class="project-name"><i class="fas fa-city"></i>Estates Warehouse — Governed by Design</div>
           <div class="project-desc">
             Synthetic asset, space, and maintenance data checked against Uniclass, COBie, SFG20 and HESA-style rules, with failures quarantined with a reason before a star schema and a Power BI spec with 10 DAX measures. Validation first, dashboards second.
@@ -637,7 +655,7 @@
         </div>
 
         <div class="project-card reveal" data-category="platform">
-          <div class="project-num">25 — SERVERLESS · TUTORIAL SCAFFOLD</div>
+          <div class="project-num">26 — SERVERLESS · TUTORIAL SCAFFOLD</div>
           <div class="project-name"><i class="fab fa-aws"></i>Serverless on AWS — CDK Blueprint</div>
           <div class="project-desc">
             Tutorial-based AWS serverless build: API Gateway + 6 Lambdas + DynamoDB, React on S3/CloudFront, one TypeScript CDK stack and a CloudWatch alarm, plus a drafted CodePipeline stack.
@@ -656,7 +674,7 @@
         </div>
 
         <div class="project-card reveal" data-category="platform batch">
-          <div class="project-num">26 — GOVERNED PLATFORM</div>
+          <div class="project-num">27 — GOVERNED PLATFORM</div>
           <div class="project-name"><i class="fas fa-university"></i>Estates Lakehouse — 8/8 Sources Reconciled at Acceptance</div>
           <div class="project-desc">
             A lakehouse that proves itself: in its acceptance run all 8/8 sources reconciled with zero unexplained loss; dbt gold marts guarded by 160 tests and 21 contracts; 20 live demos spanning Power BI, IoT, digital twin, and governance. Open it and click anything.
@@ -678,7 +696,7 @@
         </div>
 
         <div class="project-card reveal reveal-d1" data-category="platform batch">
-          <div class="project-num">27 — INGESTION FRAMEWORK</div>
+          <div class="project-num">28 — INGESTION FRAMEWORK</div>
           <div class="project-name"><i class="fas fa-microchip"></i>Component Ingest — Config, Not Code</div>
           <div class="project-desc">
             Ingestion where adding a static site is a YAML file, not new code. A drift gate fails loudly instead of loading empty fields — on its last live run it blocked 791 records with 64% missing names. A `cdp` CLI (doctor, run, status, schedule) drives it, with an Airflow DAG skeleton alongside.
@@ -716,7 +734,9 @@
           <div class="exp-company">Waffarha</div>
           <ul class="exp-bullets">
             <li><strong>Own production RAG</strong> serving bilingual (AR/EN) answers from 13.7M live ClickHouse rows — FastAPI + Redis sessions + Streamlit for concurrent business users</li>
-            <li><strong>Run a live nightly recommender</strong> — MoEngage event exports from Google Cloud Storage → deduped user histories → item-to-item similarity → active-offer filter from ClickHouse → 5,000-row batch upserts into MySQL on AWS RDS, built and shipped through Jenkins + Docker</li>
+            <li><strong>Run a live nightly recommender</strong> — MoEngage event exports from Google Cloud Storage → deduped user histories → item-to-item similarity → active-offer filter from ClickHouse → 5,000-row batch upserts into MySQL on AWS RDS, built and shipped through Jenkins + Docker; upgraded it to a recommendation agent with reasons (backtest hit@20 61.6% vs 57.6%) trained on 2.84M users</li>
+            <li><strong>Migrated two years of engagement history</strong> (4.07B events counted) from MoEngage to CleverTap: a read-only backup app reconciled day by day against the source, an event-by-event mapping check with 0 mismatches, read-back verification, and a daily CleverTap → ClickHouse pipeline</li>
+            <li><strong>Unified seven chatbot prototypes into one assistant</strong> with app, web, WhatsApp and Telegram channels, a live-catalog merchant search, and Laravel and Flutter SDKs, backed by 690+ backend tests</li>
             <li><strong>Mined 160,944 real support chats</strong> into PII-free analytics and a redacted 117,915-conversation training set — zero leaks across 8 PII patterns; separately shipped a FAQ-grounded LoRA of Qwen3-4B served through Ollama in Chatwoot</li>
             <li><strong>Guard partner prices daily</strong> — a 6-stage ingest → scrape → match → compare → report control flags any price outside a 2% tolerance, with resumable per-partner checkpoints and Excel/HTML evidence packs</li>
             <li><strong>Ran the bake-off:</strong> 4 multilingual embedding models × 5 vector stores; shipped bge-m3 + Qdrant over 9,106 docs at an <strong>87.8% retrieval hit rate</strong> (151/172 retrieval-checked cases in a 225-case bilingual suite)</li>
