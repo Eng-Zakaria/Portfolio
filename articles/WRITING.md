@@ -57,8 +57,20 @@ The build also updates:
 
 ## Cross-posting to Medium
 
-Publish here first. Then on Medium use **Import a story**, paste this post's URL, and Medium will set
-the canonical link back to your site. Add the Medium URL as `medium:` in the front matter and rebuild.
+Medium drops tables and callout boxes, and it can't show SVG. So don't import the page as it is.
+Use the Medium kit instead:
+
+1. Optional: write `articles/medium/<slug>.yml` with a hook stat for the cover, a "by the numbers"
+   card, a step diagram, captions and a pull quote. See `moving-two-years-of-events.yml`. Use only
+   numbers that appear in the post.
+2. Run `python scripts/medium_kit.py <slug>`. It writes PNGs to `articles/images/<slug>/`: the cover,
+   the optional cards, and every table as an image. It also writes `articles/medium/<slug>.html`,
+   which is git-ignored.
+3. Add `cover: images/<slug>/cover.png` to the post's front matter, rebuild, then commit and push.
+   Medium reads the images from the live site.
+4. Open `articles/medium/<slug>.html` in Chrome. Select from the title to the end, copy it, and paste
+   it into a new Medium story. Then set the canonical link under Story settings → Advanced.
+5. Once the story is live, add its URL as `medium:` in the front matter and rebuild.
 
 ## Keeping sources private
 

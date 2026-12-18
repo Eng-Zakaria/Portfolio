@@ -2,3 +2,6 @@ docs
 node_modules
 articles/_drafts/
 articles/_sources/
+
+# Medium copies are generated locally by scripts/medium_kit.py
+articles/medium/*.html

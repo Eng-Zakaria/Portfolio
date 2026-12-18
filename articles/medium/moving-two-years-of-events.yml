@@ -1,0 +1,48 @@
+# Medium kit for articles/posts/moving-two-years-of-events.md
+# Every number here is taken from the article itself.
+accent: "#34d399"
+cover_title: "Moving two years of customer events without losing one"
+hook:
+  value: "4.07B"
+  label: "events across 221 types, checked against the source **day by day**"
+
+subtitle: "A self-checking backup tool, an event-by-event mapping audit, and a read-back that proves the data landed exactly as sent."
+
+stats_after: "The problem: most of the history wasn't in a file"
+stats_title: "What we were up against"
+stats:
+  - value: "4.07B"
+    label: "events in MoEngage's daily counts, across 221 event types"
+  - value: "35%"
+    label: "of that history was in the raw export files"
+  - value: "93%"
+    label: "of exported lines were campaign delivery events, not customer actions"
+  - value: "−1 day"
+    label: "of history lost **every day**, as the analytics window rolled forward"
+
+flow_after: "Piece 1: a backup tool that checks itself"
+flow:
+  title: "Every step is checked against the source’s own numbers"
+  subtitle: "Nothing is written back to the source. Nothing counts as done until it is read back from the target."
+  caption: "The migration in three pieces"
+  steps:
+    - name: "Back up"
+      detail: "The MoEngage Saver pulls daily counts, one month at a time, read-only."
+      check: "each day within 0.5% of MoEngage's total"
+    - name: "Convert"
+      detail: "Map every event name through the tracking sheet; add a `Charged` event per payment."
+      check: "105 names as specified, 0 mismatches"
+    - name: "Upload"
+      detail: "Send to CleverTap: 23,568 records and 7,400 profiles."
+      check: "0 rejected"
+    - name: "Read back"
+      detail: "Pull the same records out of CleverTap and compare field by field."
+      check: "1,917 of 1,917 identical"
+
+table_captions:
+  1: "Three API limits, and what the Saver does about each"
+
+pull_quote: "A 200 OK from an upload API means “received”, not “stored as you meant it”."
+pull_quote_after: "Piece 3: it isn't migrated until you read it back"
+
+medium_tags: [Data Engineering, Data Migration, Data Quality, Analytics, Clickhouse]
