@@ -1,0 +1,42 @@
+# Medium kit for articles/posts/estates-lakehouse-zero-loss.md
+# Every number here is taken from the article itself.
+cover_title: "Proving zero loss in a bronze/silver lakehouse"
+hook:
+  value: "8 of 8"
+  label: "sources reconciled, with zero unexplained rows or cells"
+
+subtitle: "How count reconciliation, a quarantine table and a file hash show that no row went missing between raw export and clean table."
+
+stats_title: "By the numbers"
+stats_after: "Results"
+stats:
+  - value: "8 of 8"
+    label: "sources passed with zero unexplained rows or cells"
+  - value: "779,933"
+    label: "raw rows in the largest source, the occupancy sensors"
+  - value: "34–35 s"
+    label: "for the ingest in the acceptance run"
+  - value: "46"
+    label: "unique UTC periods per meter on the clocks-change day, 2026-03-29"
+
+flow_after: "Architecture"
+flow:
+  title: "Every row reaches silver or quarantine"
+  subtitle: "Silver may only drop a row by moving it to quarantine with a reason."
+  caption: "The bronze/silver design, with the reconciliation check"
+  steps:
+    - name: "Raw"
+      detail: "Excel, CSV and Parquet exports, counted independently of the loader."
+    - name: "Bronze"
+      detail: "Every column read as text, six audit columns added, partitioned by ingest date."
+      check: "raw == bronze"
+    - name: "Silver"
+      detail: "Parse, type, UTC, dedupe. Failing rows go to quarantine with a reason."
+    - name: "Reconcile"
+      detail: "Count what came in against what is in silver plus quarantine."
+      check: "silver + quarantine == bronze"
+
+table_captions:
+  1: "Acceptance run, 4 October 2026: every source passes"
+
+medium_tags: [Data Engineering, Data Quality, Python, Big Data, Data Analysis]

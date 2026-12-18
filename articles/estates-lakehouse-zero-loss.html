@@ -13,7 +13,7 @@
   <meta property="og:description" content="How a small bronze/silver lakehouse proves that no row goes missing between raw export and clean table: count reconciliation per source, at the right grain, with every rejected row kept in quarantine. Portfolio project, synthetic data.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://eng-zakaria.github.io/Portfolio/articles/estates-lakehouse-zero-loss.html">
-  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/assets/Profile.png">
+  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/articles/images/estates-lakehouse-zero-loss/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" type="application/rss+xml" title="Mohammed Zakaria — Articles" href="https://eng-zakaria.github.io/Portfolio/feed.xml">
   <script src="../js/theme-init.js"></script>
@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../css/article.css?v=20261108f">
   <link rel="stylesheet" href="../css/article-code.css?v=20261108f">
   <meta property="article:published_time" content="2026-11-08">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Proving zero loss: count reconciliation for a bronze/silver lakehouse", "description": "How a small bronze/silver lakehouse proves that no row goes missing between raw export and clean table: count reconciliation per source, at the right grain, with every rejected row kept in quarantine. Portfolio project, synthetic data.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/estates-lakehouse-zero-loss.html", "wordCount": 1578, "keywords": "Lakehouse, Data Quality, Python"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Proving zero loss: count reconciliation for a bronze/silver lakehouse", "description": "How a small bronze/silver lakehouse proves that no row goes missing between raw export and clean table: count reconciliation per source, at the right grain, with every rejected row kept in quarantine. Portfolio project, synthetic data.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/estates-lakehouse-zero-loss.html", "wordCount": 1564, "keywords": "Lakehouse, Data Quality, Python", "image": "https://eng-zakaria.github.io/Portfolio/articles/images/estates-lakehouse-zero-loss/cover.png"}</script>
   <script defer src="../js/main.js?v=20261108f"></script>
   <script defer src="../js/theme-controls.js"></script>
   <script defer src="../js/article.js?v=20261108f"></script>
@@ -68,6 +68,7 @@
           <span><i class="fa-solid fa-user-pen" aria-hidden="true"></i>Mohammed Zakaria</span>
         </div>
       </header>
+      <figure class="post-cover"><img src="images/estates-lakehouse-zero-loss/cover.png" alt="" loading="eager"></figure>
       <div class="post-layout">
         <aside class="post-toc"><details open><summary>On this page</summary><div class="toc">
 <ul>
@@ -114,10 +115,10 @@ DuckDB queries, dbt gold marts (P04)
 <h2 id="decision-1-quarantine-not-filter">Decision 1: quarantine, not filter<a class="h-anchor" href="#decision-1-quarantine-not-filter" title="Permanent link">#</a></h2>
 <p>Silver code is only allowed to drop a row by moving it to quarantine. All the transforms share one helper:</p>
 <div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">quarantine</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">reason</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Split valid/quarantine. Quarantine gets _reject_reason; valid drops the mask.&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""Split valid/quarantine. Quarantine gets _reject_reason; valid drops the mask."""</span>
     <span class="n">m</span> <span class="o">=</span> <span class="n">mask</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
     <span class="n">q</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">m</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
-    <span class="n">q</span><span class="p">[</span><span class="s2">&quot;_reject_reason&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">reason</span>
+    <span class="n">q</span><span class="p">[</span><span class="s2">"_reject_reason"</span><span class="p">]</span> <span class="o">=</span> <span class="n">reason</span>
     <span class="k">return</span> <span class="n">df</span><span class="p">[</span><span class="o">~</span><span class="n">m</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">q</span>
 </code></pre></div>
 
@@ -125,11 +126,11 @@ DuckDB queries, dbt gold marts (P04)
 <p>The trade-off is that you end up with two tables per source instead of one, and quarantine is stored as strings because rows rejected at different stages carry different types. What you get back is that the loss check comes down to addition. It also gave me a rule for dates: an ambiguous or nonexistent London local time becomes <code>NaT</code> and goes to quarantine. I never guess which side of the clock change a reading belonged to.</p>
 <h2 id="decision-2-reconcile-at-the-grain-the-data-actually-has">Decision 2: reconcile at the grain the data actually has<a class="h-anchor" href="#decision-2-reconcile-at-the-grain-the-data-actually-has" title="Permanent link">#</a></h2>
 <p>The check itself is short:</p>
-<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">reconcile_counts</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">bronze</span><span class="p">,</span> <span class="n">silver</span><span class="p">,</span> <span class="n">quarantine</span><span class="p">,</span> <span class="n">grain</span><span class="o">=</span><span class="s2">&quot;row&quot;</span><span class="p">):</span>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">reconcile_counts</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">bronze</span><span class="p">,</span> <span class="n">silver</span><span class="p">,</span> <span class="n">quarantine</span><span class="p">,</span> <span class="n">grain</span><span class="o">=</span><span class="s2">"row"</span><span class="p">):</span>
     <span class="n">ok_raw</span> <span class="o">=</span> <span class="n">raw</span> <span class="o">==</span> <span class="n">bronze</span>
     <span class="n">ok_sq</span> <span class="o">=</span> <span class="n">silver</span> <span class="o">+</span> <span class="n">quarantine</span> <span class="o">==</span> <span class="n">bronze</span>
-    <span class="k">return</span> <span class="p">{</span><span class="o">...</span><span class="p">,</span> <span class="s2">&quot;unexplained&quot;</span><span class="p">:</span> <span class="n">bronze</span> <span class="o">-</span> <span class="n">silver</span> <span class="o">-</span> <span class="n">quarantine</span><span class="p">,</span>
-            <span class="s2">&quot;pass&quot;</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">ok_raw</span> <span class="ow">and</span> <span class="n">ok_sq</span><span class="p">)}</span>
+    <span class="k">return</span> <span class="p">{</span><span class="o">...</span><span class="p">,</span> <span class="s2">"unexplained"</span><span class="p">:</span> <span class="n">bronze</span> <span class="o">-</span> <span class="n">silver</span> <span class="o">-</span> <span class="n">quarantine</span><span class="p">,</span>
+            <span class="s2">"pass"</span><span class="p">:</span> <span class="nb">bool</span><span class="p">(</span><span class="n">ok_raw</span> <span class="ow">and</span> <span class="n">ok_sq</span><span class="p">)}</span>
 </code></pre></div>
 
 <p>&ldquo;Raw&rdquo; means counting the source file independently of the loader. For CSV that&rsquo;s data lines minus the header. For XLSX it&rsquo;s rows per sheet minus three for the space register (two merged title rows and a header) and minus one for the others. For Parquet it&rsquo;s <code>len()</code>.</p>

@@ -3,6 +3,7 @@ title: "Proving zero loss: count reconciliation for a bronze/silver lakehouse"
 date: 2026-11-08
 summary: "How a small bronze/silver lakehouse proves that no row goes missing between raw export and clean table: count reconciliation per source, at the right grain, with every rejected row kept in quarantine. Portfolio project, synthetic data."
 tags: [Lakehouse, Data Quality, Python]
+cover: images/estates-lakehouse-zero-loss/cover.png
 draft: false
 ---
 
