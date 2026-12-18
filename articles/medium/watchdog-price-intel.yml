@@ -1,0 +1,39 @@
+cover_title: "Watchdog: a raw-first price-tracking pipeline"
+hook:
+  value: "24"
+  label: "unit tests pass; the pipeline has not yet run against live sites"
+subtitle: "Why a price tracker should store raw HTML before parsing, and how Celery, Airflow and Postgres divide the work."
+
+stats_after: "Architecture"
+stats_title: "Watchdog by the numbers"
+stats:
+  - value: "24"
+    label: "unit tests passing, in 3.35 s"
+  - value: "30 days"
+    label: "how long raw HTML is kept before the hourly cleanup deletes it"
+  - value: "60 s"
+    label: "how often Celery beat checks which targets are due"
+  - value: "3"
+    label: "retries with backoff on each fetch task"
+
+flow_after: "Decision 1: store raw HTML before parsing"
+flow:
+  title: "Raw first, parse later"
+  subtitle: "A broken selector costs time, not data: fix it and re-parse the stored pages."
+  caption: "The Watchdog pipeline"
+  steps:
+    - name: "Fetch"
+      detail: "Playwright loads each due target and saves the raw HTML."
+    - name: "Parse"
+      detail: "BeautifulSoup and a selector profile read the stored file."
+    - name: "Load"
+      detail: "Prices go into a Postgres star schema, converted to USD."
+    - name: "Check"
+      detail: "Flag missing or zero prices and stale targets."
+    - name: "Alert"
+      detail: "Telegram and SMTP alerts, plus a Streamlit dashboard."
+
+table_captions:
+  1: "Polite-crawling controls: what the code does today"
+
+medium_tags: [Data Engineering, Python, Web Scraping, Airflow, Postgresql]

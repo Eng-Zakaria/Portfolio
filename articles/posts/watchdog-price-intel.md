@@ -3,6 +3,7 @@ title: "Watchdog: a raw-first price-tracking pipeline"
 date: 2026-11-08
 summary: "A portfolio design for multi-site price tracking: Playwright fetches on Celery, raw HTML stored before parsing, a Postgres star schema, threshold alerts and a Streamlit dashboard. What the code does today, the decisions behind it, and the next steps to a first live run."
 tags: [Web Scraping, Data Pipelines, Python]
+cover: images/watchdog-price-intel/cover.png
 draft: false
 ---
 
