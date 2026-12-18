@@ -3,6 +3,7 @@ title: "RAG and serving: FAISS vs Qdrant vs pgvector, FastAPI, MLflow"
 date: 2026-11-08
 summary: "How I pick a vector store, run local LLMs through Ollama, and serve RAG behind FastAPI and Redis, drawn from Waffarha's bilingual assistant and recommender, with notes on Whisper speech-to-text and MLflow tracking."
 tags: [RAG, LLM, Vector Databases]
+cover: images/rag-and-serving-stack/cover.png
 draft: false
 ---
 

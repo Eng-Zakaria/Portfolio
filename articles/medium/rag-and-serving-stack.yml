@@ -1,0 +1,41 @@
+# Medium kit for articles/posts/rag-and-serving-stack.md
+# Every number here is taken from the article itself.
+cover_title: "RAG and serving: FAISS vs Qdrant vs pgvector, FastAPI, MLflow"
+hook:
+  value: "87.8%"
+  label: "retrieval hit rate, while the full pipeline passed 64 of 225 cases"
+
+subtitle: "What a five-store benchmark, a local-LLM comparison and a FastAPI and Redis service taught me about building RAG."
+
+stats_after: "Choosing a vector store: measure first, then pick for operations"
+stats_title: "Measured, not assumed"
+stats:
+  - value: "1,690"
+    label: "documents in the five-way vector store benchmark"
+  - value: "0.881"
+    label: "Recall@3 for four of the five stores"
+  - value: "9,106"
+    label: "documents in the shipped index: 96 FAQs and 9,010 offers"
+  - value: "64/225"
+    label: "cases passed by the full pipeline, against 151 of 172 for retrieval"
+
+flow_after: "Serving: FastAPI in front, Redis for state"
+flow:
+  title: "The serving path"
+  subtitle: "Redis improves answers but is never required to give one."
+  caption: "Retrieval to answer, with session memory"
+  steps:
+    - name: "Retrieve"
+      detail: "bge-m3 embeddings in Qdrant, BM25 alongside, reciprocal rank fusion."
+      check: "151 of 172 hit rate"
+    - name: "Generate"
+      detail: "A fine-tuned Qwen3-4B served through Ollama."
+    - name: "Serve"
+      detail: "FastAPI streams the answer over server-sent events."
+    - name: "Remember"
+      detail: "Redis keeps the last ten turns per session, with a one-hour TTL."
+
+table_captions:
+  1: "Five vector stores on the same 1,690 documents"
+
+medium_tags: [Rag, LLM, Machine Learning, Artificial Intelligence, Python]

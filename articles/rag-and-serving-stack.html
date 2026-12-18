@@ -13,7 +13,7 @@
   <meta property="og:description" content="How I pick a vector store, run local LLMs through Ollama, and serve RAG behind FastAPI and Redis, drawn from Waffarha&#x27;s bilingual assistant and recommender, with notes on Whisper speech-to-text and MLflow tracking.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://eng-zakaria.github.io/Portfolio/articles/rag-and-serving-stack.html">
-  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/assets/Profile.png">
+  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/articles/images/rag-and-serving-stack/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" type="application/rss+xml" title="Mohammed Zakaria — Articles" href="https://eng-zakaria.github.io/Portfolio/feed.xml">
   <script src="../js/theme-init.js"></script>
@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../css/article.css?v=20261108f">
   <link rel="stylesheet" href="../css/article-code.css?v=20261108f">
   <meta property="article:published_time" content="2026-11-08">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "RAG and serving: FAISS vs Qdrant vs pgvector, FastAPI, MLflow", "description": "How I pick a vector store, run local LLMs through Ollama, and serve RAG behind FastAPI and Redis, drawn from Waffarha's bilingual assistant and recommender, with notes on Whisper speech-to-text and MLflow tracking.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/rag-and-serving-stack.html", "wordCount": 1869, "keywords": "RAG, LLM, Vector Databases"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "RAG and serving: FAISS vs Qdrant vs pgvector, FastAPI, MLflow", "description": "How I pick a vector store, run local LLMs through Ollama, and serve RAG behind FastAPI and Redis, drawn from Waffarha's bilingual assistant and recommender, with notes on Whisper speech-to-text and MLflow tracking.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/rag-and-serving-stack.html", "wordCount": 1857, "keywords": "RAG, LLM, Vector Databases", "image": "https://eng-zakaria.github.io/Portfolio/articles/images/rag-and-serving-stack/cover.png"}</script>
   <script defer src="../js/main.js?v=20261108f"></script>
   <script defer src="../js/theme-controls.js"></script>
   <script defer src="../js/article.js?v=20261108f"></script>
@@ -68,6 +68,7 @@
           <span><i class="fa-solid fa-user-pen" aria-hidden="true"></i>Mohammed Zakaria</span>
         </div>
       </header>
+      <figure class="post-cover"><img src="images/rag-and-serving-stack/cover.png" alt="" loading="eager"></figure>
       <div class="post-layout">
         <aside class="post-toc"><details open><summary>On this page</summary><div class="toc">
 <ul>
@@ -142,7 +143,7 @@
 <h3 id="pattern-one-interface-every-backend-behind-it">Pattern: one interface, every backend behind it<a class="h-anchor" href="#pattern-one-interface-every-backend-behind-it" title="Permanent link">#</a></h3>
 <p>The way I keep that choice reversible is a small abstract class that every store implements, plus a factory:</p>
 <div class="hl"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">FaissStore</span><span class="p">(</span><span class="n">VectorStore</span><span class="p">):</span>
-    <span class="n">name</span> <span class="o">=</span> <span class="s2">&quot;faiss&quot;</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"faiss"</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">build</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">embeddings</span><span class="p">,</span> <span class="n">docs</span><span class="p">):</span>
         <span class="kn">import</span><span class="w"> </span><span class="nn">faiss</span>
@@ -150,7 +151,7 @@
         <span class="c1"># IndexFlatIP on normalized vectors == cosine similarity, exact (no ANN</span>
         <span class="c1"># approximation) -- the right default at FAQ+offer corpus scale</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">index</span> <span class="o">=</span> <span class="n">faiss</span><span class="o">.</span><span class="n">IndexFlatIP</span><span class="p">(</span><span class="n">dim</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">embeddings</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">&quot;float32&quot;</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">embeddings</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"float32"</span><span class="p">))</span>
 </code></pre></div>
 
 <p><code>get_store(name, persist_path)</code> returns FAISS, Chroma, Qdrant, LanceDB, pgvector or a BM25 index, and the config line <code>VECTOR_STORE_BACKEND: str = "pgvector"  # faiss | chroma | pgvector | qdrant</code> is the only thing that changes between them. That is what made the five-way benchmark cheap to run, and it is why moving the default from Qdrant to pgvector was a config change rather than a rewrite.</p>
@@ -183,7 +184,7 @@ llama3.2                     0.573    45.6     0.386
     <span class="k">except</span> <span class="n">RedisError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
         <span class="c1"># Session memory is a nice-to-have (better follow-up resolution),</span>
         <span class="c1"># not required to answer</span>
-        <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">&quot;Redis unavailable, continuing without session memory: </span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+        <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Redis unavailable, continuing without session memory: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
         <span class="n">memory_store</span> <span class="o">=</span> <span class="kc">None</span>
 </code></pre></div>
 
@@ -198,9 +199,9 @@ llama3.2                     0.573    45.6     0.386
 <p>The assistant&rsquo;s voice channel takes a different route. Its code sends audio to Deepgram (or ElevenLabs) for transcription, and sherpa-onnx is there as the offline text-to-speech fallback when cloud TTS is unavailable, not as a speech recogniser. The research note behind it makes the point I agree with most: vendor WER figures don&rsquo;t transfer to your own phone audio, so the choice should be gated on a set of about 200 of your own clips.</p>
 <h2 id="mlflow-tracking-in-the-portfolio-ml-projects">MLflow: tracking in the portfolio ML projects<a class="h-anchor" href="#mlflow-tracking-in-the-portfolio-ml-projects" title="Permanent link">#</a></h2>
 <p>I use MLflow for experiment tracking in two portfolio projects on synthetic data. In the <a href="../articles/credit-risk-mlops-loop.html">credit-risk pipeline</a>, each candidate model gets its own run:</p>
-<div class="hl"><pre><span></span><code><span class="k">with</span> <span class="n">mlflow</span><span class="o">.</span><span class="n">start_run</span><span class="p">(</span><span class="n">run_name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">model_type</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">run_id</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">):</span>
-    <span class="n">mlflow</span><span class="o">.</span><span class="n">log_param</span><span class="p">(</span><span class="s2">&quot;model_type&quot;</span><span class="p">,</span> <span class="n">model_type</span><span class="p">)</span>
-    <span class="n">mlflow</span><span class="o">.</span><span class="n">log_param</span><span class="p">(</span><span class="s2">&quot;train_size&quot;</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">X_train</span><span class="p">))</span>
+<div class="hl"><pre><span></span><code><span class="k">with</span> <span class="n">mlflow</span><span class="o">.</span><span class="n">start_run</span><span class="p">(</span><span class="n">run_name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">model_type</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">run_id</span><span class="si">}</span><span class="s2">"</span><span class="p">):</span>
+    <span class="n">mlflow</span><span class="o">.</span><span class="n">log_param</span><span class="p">(</span><span class="s2">"model_type"</span><span class="p">,</span> <span class="n">model_type</span><span class="p">)</span>
+    <span class="n">mlflow</span><span class="o">.</span><span class="n">log_param</span><span class="p">(</span><span class="s2">"train_size"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">X_train</span><span class="p">))</span>
     <span class="o">...</span>
     <span class="k">for</span> <span class="n">metric_name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">metrics</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)):</span>
