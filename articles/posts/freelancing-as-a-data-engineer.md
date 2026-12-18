@@ -3,6 +3,7 @@ title: "Freelancing as a data engineer in Cairo: clients, scoping, delivery"
 date: 2026-11-09
 summary: "What my freelance client work since January 2026 has taught me about scoping a data job, getting access to client data, handling personal data, and handing over something a client can trust."
 tags: [Career, Freelancing, Data Engineering]
+cover: images/freelancing-as-a-data-engineer/cover.png
 draft: false
 ---
 

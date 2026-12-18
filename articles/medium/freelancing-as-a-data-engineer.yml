@@ -1,0 +1,22 @@
+cover_title: "Freelancing as a data engineer in Cairo: clients, scoping, delivery"
+hook:
+  value: "30%"
+  label: "latency drop reported at Nexlify, with no query plans left to publish"
+subtitle: "What client work taught me about scoping a data job, data access, personal data and handing over something a client can trust."
+
+stats_after: "Data access: assume the code and data stay with the client"
+stats_title: "Behind the lessons"
+stats:
+  - value: "3"
+    label: "client jobs make up the core of my freelance record"
+  - value: "10+"
+    label: "clinic sources merged into one warehouse at Nexlify"
+  - value: "30%"
+    label: "latency drop at Nexlify, with zero dashboard timeouts"
+  - value: "4"
+    label: "diff buckets that gave a clinic client something concrete to review"
+
+table_captions:
+  1: "The client jobs behind these lessons"
+
+medium_tags: [Freelancing, Data Engineering, Career Advice, Data Privacy, Python]
