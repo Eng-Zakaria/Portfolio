@@ -13,7 +13,7 @@
   <meta property="og:description" content="How I choose between relational, columnar, graph, time-series, search and embedded databases, based on where I have used each one, what state that work is in, and the mistakes each one taught me.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://eng-zakaria.github.io/Portfolio/articles/choosing-the-right-database.html">
-  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/assets/Profile.png">
+  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/articles/images/choosing-the-right-database/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" type="application/rss+xml" title="Mohammed Zakaria — Articles" href="https://eng-zakaria.github.io/Portfolio/feed.xml">
   <script src="../js/theme-init.js"></script>
@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../css/article.css?v=20261108f">
   <link rel="stylesheet" href="../css/article-code.css?v=20261108f">
   <meta property="article:published_time" content="2026-11-08">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "PostgreSQL, MySQL, ClickHouse, Neo4j, InfluxDB: when each wins", "description": "How I choose between relational, columnar, graph, time-series, search and embedded databases, based on where I have used each one, what state that work is in, and the mistakes each one taught me.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/choosing-the-right-database.html", "wordCount": 1656, "keywords": "Databases, SQL, Data Architecture"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "PostgreSQL, MySQL, ClickHouse, Neo4j, InfluxDB: when each wins", "description": "How I choose between relational, columnar, graph, time-series, search and embedded databases, based on where I have used each one, what state that work is in, and the mistakes each one taught me.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/choosing-the-right-database.html", "wordCount": 1648, "keywords": "Databases, SQL, Data Architecture", "image": "https://eng-zakaria.github.io/Portfolio/articles/images/choosing-the-right-database/cover.png"}</script>
   <script defer src="../js/main.js?v=20261108f"></script>
   <script defer src="../js/theme-controls.js"></script>
   <script defer src="../js/article.js?v=20261108f"></script>
@@ -68,6 +68,7 @@
           <span><i class="fa-solid fa-user-pen" aria-hidden="true"></i>Mohammed Zakaria</span>
         </div>
       </header>
+      <figure class="post-cover"><img src="images/choosing-the-right-database/cover.png" alt="" loading="eager"></figure>
       <div class="post-layout">
         <aside class="post-toc"><details open><summary>On this page</summary><div class="toc">
 <ul>
@@ -181,9 +182,9 @@
 <p>ClickHouse holds Waffarha&rsquo;s live offers, coupons and orders. My code reads it in two production paths: the recommender&rsquo;s active-offer filter, and the support assistant&rsquo;s lookups for a customer&rsquo;s own coupons and orders. Both treat it as someone else&rsquo;s database.</p>
 <p>The assistant&rsquo;s client opens every session with <code>readonly=2</code>, a server-side <code>max_execution_time</code> and a <code>max_result_rows</code> cap, so the server itself refuses writes and runaway scans. Queries are fixed templates; the model never writes SQL (<a href="../articles/deterministic-gates-before-llm.html">Deterministic gates before the LLM</a>).</p>
 <p>ClickHouse has its own dialect, and it bit me twice. The Arabic text normaliser had to be built from nested single-pattern calls, because the function I wanted wasn&rsquo;t on our build. From <code>sql.py</code>:</p>
-<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">_build_norm_template</span><span class="p">(</span><span class="n">inner</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;</span><span class="si">%E</span><span class="s2">XPR%&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;``multiReplaceRegexpAll`` is not available on the target ClickHouse build, so the</span>
-<span class="sd">    normaliser is a nest of single-pattern ``replaceRegexpAll`` calls.&quot;&quot;&quot;</span>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">_build_norm_template</span><span class="p">(</span><span class="n">inner</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"</span><span class="si">%E</span><span class="s2">XPR%"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""``multiReplaceRegexpAll`` is not available on the target ClickHouse build, so the</span>
+<span class="sd">    normaliser is a nest of single-pattern ``replaceRegexpAll`` calls."""</span>
 </code></pre></div>
 
 <p>And list parameters must render as <code>['a','b']</code>, not as a tuple, because a one-element tuple degrades to a scalar. Small things, but they are why I test templates against the real server, not just a SQL parser.</p>

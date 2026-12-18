@@ -1,0 +1,25 @@
+# Medium kit for articles/posts/choosing-the-right-database.md
+# Every number here is taken from the article itself.
+cover_title: "PostgreSQL, MySQL, ClickHouse, Neo4j, InfluxDB: when each wins"
+hook:
+  value: "30%"
+  label: "lower query latency after refactoring legacy SQL (reported, about)"
+
+subtitle: "How I choose between relational, columnar, graph, time-series, search and embedded databases, based on where I have actually used each one."
+
+stats_after: "PostgreSQL: my default warehouse"
+stats_title: "Numbers from the databases I use"
+stats:
+  - value: "10+"
+    label: "clinics feeding the PostgreSQL warehouse at Nexlify"
+  - value: "5,000"
+    label: "rows per batch in the nightly MySQL upsert at Waffarha"
+  - value: "0.847"
+    label: "pgvector recall@3, against 0.881 for the other four stores"
+  - value: "30%"
+    label: "lower query latency after refactoring legacy SQL (reported, about)"
+
+table_captions:
+  1: "Every database I have used, where, and what it was good at"
+
+medium_tags: [Database, Sql, Data Engineering, PostgreSQL, Data Architecture]
