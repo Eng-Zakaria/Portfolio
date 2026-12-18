@@ -1,0 +1,44 @@
+# Medium kit for articles/posts/ethereum-neo4j-vs-spark.md
+# Every number here is taken from the article itself.
+cover_title: "Neo4j vs Spark for multi-hop money flows: the harness first"
+hook:
+  value: "1,000"
+  label: "synthetic transactions across 100 wallets in the default run"
+
+subtitle: "An Ethereum forensics prototype with three detectors and a timing harness, and what a fair Neo4j-vs-Spark comparison still needs."
+
+stats_title: "By the numbers"
+stats_after: "Results"
+stats:
+  - value: "1,000"
+    label: "synthetic transactions in the default run"
+  - value: "100"
+    label: "wallets those transactions are spread across"
+  - value: "25"
+    label: "unit tests pass: 12 for detectors and scoring, 13 for the DataFrame wrapper"
+  - value: "3"
+    label: "query types timed: multi-hop, suspicious-wallet detection, wallet degree"
+
+flow_after: "Architecture"
+flow:
+  title: "Bronze, Silver, Gold, then the timed queries"
+  subtitle: "Neo4j, Spark and Elasticsearch are local stand-ins in the default run."
+  caption: "The prototype pipeline in main.py"
+  steps:
+    - name: "Source"
+      detail: "A synthetic client, or Infura JSON-RPC for the last 3 mainnet blocks."
+      check: "1,000 synthetic txs, 100 wallets"
+    - name: "Bronze"
+      detail: "Drop rows without hash or from address; lowercase addresses."
+    - name: "Silver"
+      detail: "Dedupe on hash, wei to ETH, gas cost, tx_type."
+    - name: "Gold"
+      detail: "Per-wallet sent and received stats, with a risk tier."
+      check: "risk_tier 0-4"
+    - name: "Timed queries"
+      detail: "wallet_degree, multi_hop_3 and suspicious_detection."
+
+table_captions:
+  1: "The three detectors and the scoring module, as coded"
+
+medium_tags: [Blockchain, Spark, Big Data, Data Engineering, Python]

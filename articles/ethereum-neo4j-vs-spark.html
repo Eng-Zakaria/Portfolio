@@ -13,7 +13,7 @@
   <meta property="og:description" content="An Ethereum forensics prototype with a Bronze/Silver/Gold pipeline, three money-laundering detectors and a Neo4j-vs-Spark timing harness. The harness runs today against local stand-ins, so this post covers the design and what a fair comparison still needs.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://eng-zakaria.github.io/Portfolio/articles/ethereum-neo4j-vs-spark.html">
-  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/assets/Profile.png">
+  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/articles/images/ethereum-neo4j-vs-spark/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" type="application/rss+xml" title="Mohammed Zakaria — Articles" href="https://eng-zakaria.github.io/Portfolio/feed.xml">
   <script src="../js/theme-init.js"></script>
@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../css/article.css?v=20261108f">
   <link rel="stylesheet" href="../css/article-code.css?v=20261108f">
   <meta property="article:published_time" content="2026-11-08">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Neo4j vs Spark for multi-hop money flows: building the benchmark harness first", "description": "An Ethereum forensics prototype with a Bronze/Silver/Gold pipeline, three money-laundering detectors and a Neo4j-vs-Spark timing harness. The harness runs today against local stand-ins, so this post covers the design and what a fair comparison still needs.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/ethereum-neo4j-vs-spark.html", "wordCount": 1338, "keywords": "Graph Databases, Spark, Blockchain"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Neo4j vs Spark for multi-hop money flows: building the benchmark harness first", "description": "An Ethereum forensics prototype with a Bronze/Silver/Gold pipeline, three money-laundering detectors and a Neo4j-vs-Spark timing harness. The harness runs today against local stand-ins, so this post covers the design and what a fair comparison still needs.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/ethereum-neo4j-vs-spark.html", "wordCount": 1312, "keywords": "Graph Databases, Spark, Blockchain", "image": "https://eng-zakaria.github.io/Portfolio/articles/images/ethereum-neo4j-vs-spark/cover.png"}</script>
   <script defer src="../js/main.js?v=20261108f"></script>
   <script defer src="../js/theme-controls.js"></script>
   <script defer src="../js/article.js?v=20261108f"></script>
@@ -64,10 +64,11 @@
         <p class="post-lede">An Ethereum forensics prototype with a Bronze/Silver/Gold pipeline, three money-laundering detectors and a Neo4j-vs-Spark timing harness. The harness runs today against local stand-ins, so this post covers the design and what a fair comparison still needs.</p>
         <div class="post-meta">
           <span><i class="fa-regular fa-calendar" aria-hidden="true"></i><time datetime="2026-11-08">8 Nov 2026</time></span>
-          <span><i class="fa-regular fa-clock" aria-hidden="true"></i>7 min read</span>
+          <span><i class="fa-regular fa-clock" aria-hidden="true"></i>6 min read</span>
           <span><i class="fa-solid fa-user-pen" aria-hidden="true"></i>Mohammed Zakaria</span>
         </div>
       </header>
+      <figure class="post-cover"><img src="images/ethereum-neo4j-vs-spark/cover.png" alt="" loading="eager"></figure>
       <div class="post-layout">
         <aside class="post-toc"><details open><summary>On this page</summary><div class="toc">
 <ul>
@@ -94,7 +95,7 @@
    or RealBlockchainClient (Infura JSON-RPC, last 3 mainnet blocks)
                  |
                  v
- ETLPipeline  (pandas-backed &quot;SimpleDataFrame&quot;)
+ ETLPipeline  (pandas-backed "SimpleDataFrame")
    Bronze  -&gt; drop rows without hash/from, lowercase addresses
    Silver  -&gt; dedupe on hash, wei-&gt;ETH, gas cost, tx_type
    Gold    -&gt; per-wallet sent/received stats, risk_tier 0-4
@@ -145,12 +146,12 @@
 <li>The Elasticsearch client keeps documents in a Python list; parquet writes only log.</li>
 </ul>
 <div class="hl"><pre><span></span><code><span class="c1"># src/core/mock_neo4j.py</span>
-<span class="k">if</span> <span class="s2">&quot;degree&quot;</span> <span class="ow">in</span> <span class="n">query</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
-    <span class="k">return</span> <span class="p">[{</span><span class="s2">&quot;degree&quot;</span><span class="p">:</span> <span class="mi">42</span><span class="p">}]</span>
-<span class="k">elif</span> <span class="s2">&quot;suspicious&quot;</span> <span class="ow">in</span> <span class="n">query</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
-    <span class="k">return</span> <span class="p">[{</span><span class="s2">&quot;address&quot;</span><span class="p">:</span> <span class="s2">&quot;0x123...&quot;</span><span class="p">,</span> <span class="s2">&quot;total_tx&quot;</span><span class="p">:</span> <span class="mi">150</span><span class="p">}]</span>
-<span class="k">elif</span> <span class="s2">&quot;path&quot;</span> <span class="ow">in</span> <span class="n">query</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
-    <span class="k">return</span> <span class="p">[{</span><span class="s2">&quot;path&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;0x123...&quot;</span><span class="p">,</span> <span class="s2">&quot;0x456...&quot;</span><span class="p">,</span> <span class="s2">&quot;0x789...&quot;</span><span class="p">]}]</span>
+<span class="k">if</span> <span class="s2">"degree"</span> <span class="ow">in</span> <span class="n">query</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
+    <span class="k">return</span> <span class="p">[{</span><span class="s2">"degree"</span><span class="p">:</span> <span class="mi">42</span><span class="p">}]</span>
+<span class="k">elif</span> <span class="s2">"suspicious"</span> <span class="ow">in</span> <span class="n">query</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
+    <span class="k">return</span> <span class="p">[{</span><span class="s2">"address"</span><span class="p">:</span> <span class="s2">"0x123..."</span><span class="p">,</span> <span class="s2">"total_tx"</span><span class="p">:</span> <span class="mi">150</span><span class="p">}]</span>
+<span class="k">elif</span> <span class="s2">"path"</span> <span class="ow">in</span> <span class="n">query</span><span class="o">.</span><span class="n">lower</span><span class="p">():</span>
+    <span class="k">return</span> <span class="p">[{</span><span class="s2">"path"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"0x123..."</span><span class="p">,</span> <span class="s2">"0x456..."</span><span class="p">,</span> <span class="s2">"0x789..."</span><span class="p">]}]</span>
 </code></pre></div>
 
 <p><strong>Trade-off.</strong> The whole pipeline runs from <code>python main.py</code> with only pandas installed, and the 25 unit tests run in a few seconds. The cost is that anything timed in this mode is timing the stand-in. The Spark-like wrapper also hides real Spark costs such as job scheduling, shuffles and serialization, which are exactly what matters when comparing against a graph database.</p>
@@ -169,7 +170,7 @@
     <span class="o">...</span>
     <span class="k">if</span> <span class="n">receiver2</span> <span class="ow">in</span> <span class="n">graph</span><span class="p">:</span>
         <span class="k">for</span> <span class="n">edge3</span> <span class="ow">in</span> <span class="n">graph</span><span class="p">[</span><span class="n">receiver2</span><span class="p">]:</span>
-            <span class="k">if</span> <span class="n">value3</span> <span class="o">&lt;</span> <span class="n">value2</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># 3-hop chain, risk &quot;high&quot;</span>
+            <span class="k">if</span> <span class="n">value3</span> <span class="o">&lt;</span> <span class="n">value2</span><span class="p">:</span> <span class="o">...</span>  <span class="c1"># 3-hop chain, risk "high"</span>
 </code></pre></div>
 
 <p><strong>Trade-off.</strong> The rules are easy to read and test, and they do not need Spark or Neo4j. They are also engine-neutral, so the same logic can be ported to Cypher or to Spark joins and the results compared row for row. The cost is scale: nested loops over an in-memory adjacency list are fine for a few thousand transactions, not for a day of mainnet. The chain-hopping rule also measures fan-out from one wallet in a time window. It does not look across chains, so the name promises more than the rule does.</p>
