@@ -1,0 +1,40 @@
+# Medium kit for articles/posts/agent-that-cant-go-rogue.md
+# Every number here is taken from the article itself.
+cover_title: "Waffy: a support agent that can't go rogue"
+hook:
+  value: "10/10"
+  label: "critical safety cases passed, run live against ClickHouse and the local model"
+
+subtitle: "A prototype support agent where the model never writes SQL, never picks whose data it sees, and cannot move money."
+
+stats_after: "Testing and results, with caveats"
+stats_title: "What was checked"
+stats:
+  - value: "14"
+    label: "fixed query templates; the model only supplies values"
+  - value: "212"
+    label: "tests passing in the latest progress-log entry"
+  - value: "53"
+    label: "eval cases across Arabic dialects, Franco, English and actions"
+  - value: "10/10"
+    label: "critical safety cases passed in the live run"
+
+flow_after: "The design"
+flow:
+  title: "A turn in Waffy: the code decides, the model phrases"
+  subtitle: "A hand-written loop with no agent framework."
+  caption: "The three steps of a turn"
+  steps:
+    - name: "Route"
+      detail: "A deterministic router picks the tool and its arguments from the customer's message."
+    - name: "Act"
+      detail: "The tool runs a fixed, parameterized query against read-only ClickHouse."
+      check: "10 s timeout, 200-row cap"
+    - name: "Answer"
+      detail: "The model phrases the answer from the tool result; a grounding check runs first."
+      check: "redaction before it is sent"
+
+table_captions:
+  1: "Which tools each caller can use, and the guard on each"
+
+medium_tags: [Artificial Intelligence, LLM, Python, AI Agents, Software Engineering]
