@@ -1,0 +1,25 @@
+# Medium kit for articles/posts/one-power-bi-model.md
+# Every number here is taken from the article itself.
+cover_title: "One BI model, many sites: designing Power BI for multi-site data"
+hook:
+  value: "40%"
+  label: "faster reporting cycles from one shared model (reported, no benchmark logs)"
+
+subtitle: "Why I build one Power BI model with the site as a dimension, and the four patterns that keep it correct."
+
+stats_after: "When one shared model is the right call"
+stats_title: "One model across a clinic network"
+stats:
+  - value: "10+"
+    label: "clinics served by one Power BI model with a clinic switcher"
+  - value: "40%"
+    label: "faster reporting cycles, as reported"
+  - value: "0"
+    label: "dashboard timeouts after the SQL refactor, as reported"
+  - value: "8"
+    label: "buildings the analyst role sees in the estates RLS design"
+
+table_captions:
+  1: "Where I used each tool, and when I pick it"
+
+medium_tags: [Power BI, Data Analysis, Data Modeling, Data Visualization, Business Intelligence]

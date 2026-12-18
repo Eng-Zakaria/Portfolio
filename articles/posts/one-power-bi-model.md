@@ -3,6 +3,7 @@ title: "One BI model, many sites: how I design Power BI models for multi-site da
 date: 2026-11-08
 summary: "How I build one Power BI model that serves every clinic or building instead of one model per site: the site as a dimension, one filter path, role-playing staff, RLS by site and a data-quality page. Plus where Grafana and Matplotlib fit, and the dashboard mistakes I keep finding in my own repos."
 tags: [Power BI, Data Modeling, BI]
+cover: images/one-power-bi-model/cover.png
 draft: false
 ---
 
