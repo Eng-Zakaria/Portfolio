@@ -3,6 +3,7 @@ title: "Live flight radar: Flume, Kafka, Spark Structured Streaming, InfluxDB"
 date: 2026-11-08
 summary: "How I wired live adsb.lol aircraft positions over Cairo through two Flume agents, Kafka, Spark Structured Streaming and InfluxDB into a Grafana map, and what the design gets right and wrong."
 tags: [Streaming, Kafka, Spark]
+cover: images/adsb-flight-radar-streaming/cover.png
 draft: false
 ---
 

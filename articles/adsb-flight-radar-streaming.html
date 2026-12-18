@@ -13,7 +13,7 @@
   <meta property="og:description" content="How I wired live adsb.lol aircraft positions over Cairo through two Flume agents, Kafka, Spark Structured Streaming and InfluxDB into a Grafana map, and what the design gets right and wrong.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://eng-zakaria.github.io/Portfolio/articles/adsb-flight-radar-streaming.html">
-  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/assets/Profile.png">
+  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/articles/images/adsb-flight-radar-streaming/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" type="application/rss+xml" title="Mohammed Zakaria — Articles" href="https://eng-zakaria.github.io/Portfolio/feed.xml">
   <script src="../js/theme-init.js"></script>
@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../css/article.css?v=20261108f">
   <link rel="stylesheet" href="../css/article-code.css?v=20261108f">
   <meta property="article:published_time" content="2026-11-08">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Live flight radar: Flume, Kafka, Spark Structured Streaming, InfluxDB", "description": "How I wired live adsb.lol aircraft positions over Cairo through two Flume agents, Kafka, Spark Structured Streaming and InfluxDB into a Grafana map, and what the design gets right and wrong.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/adsb-flight-radar-streaming.html", "wordCount": 1845, "keywords": "Streaming, Kafka, Spark"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Live flight radar: Flume, Kafka, Spark Structured Streaming, InfluxDB", "description": "How I wired live adsb.lol aircraft positions over Cairo through two Flume agents, Kafka, Spark Structured Streaming and InfluxDB into a Grafana map, and what the design gets right and wrong.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/adsb-flight-radar-streaming.html", "wordCount": 1819, "keywords": "Streaming, Kafka, Spark", "image": "https://eng-zakaria.github.io/Portfolio/articles/images/adsb-flight-radar-streaming/cover.png"}</script>
   <script defer src="../js/main.js?v=20261108f"></script>
   <script defer src="../js/theme-controls.js"></script>
   <script defer src="../js/article.js?v=20261108f"></script>
@@ -68,6 +68,7 @@
           <span><i class="fa-solid fa-user-pen" aria-hidden="true"></i>Mohammed Zakaria</span>
         </div>
       </header>
+      <figure class="post-cover"><img src="images/adsb-flight-radar-streaming/cover.png" alt="" loading="eager"></figure>
       <div class="post-layout">
         <aside class="post-toc"><details open><summary>On this page</summary><div class="toc">
 <ul>
@@ -91,22 +92,22 @@
 <div class="hl"><pre><span></span><code>adsb.lol API  /v2/point/{lat}/{lon}/250   (poll every 10 s, max 300 aircraft)
       |
       v
-data-source (Python)  -- flatten &quot;ac&quot; array, drop rows with no lat/lon
+data-source (Python)  -- flatten "ac" array, drop rows with no lat/lon
       |  HTTP POST, Flume JSONHandler format
       v
-Flume agent &quot;producer&quot;   HTTP source -&gt; memory channel -&gt; Kafka sink (acks=1)
+Flume agent "producer"   HTTP source -&gt; memory channel -&gt; Kafka sink (acks=1)
       |
       v
-Kafka topic &quot;aircraft-states&quot;   1 broker, 3 partitions, replication 1
+Kafka topic "aircraft-states"   1 broker, 3 partitions, replication 1
       |
       +----------------------------------+
       v                                  v
-Flume agent &quot;consumer&quot;            Spark Structured Streaming (local[2])
+Flume agent "consumer"            Spark Structured Streaming (local[2])
 Kafka source -&gt; file channel      query 1: every 10 s  -&gt; aircraft_states_raw
 -&gt; HDFS sink                      query 2: every 30 s  -&gt; aircraft_states_agg
       |                                  |
       v                                  v
-HDFS /aircraft-states/            InfluxDB 2.7 bucket &quot;aircraft-states&quot;
+HDFS /aircraft-states/            InfluxDB 2.7 bucket "aircraft-states"
   dt=YYYY-MM-DD/hr=HH/*.json             |
                                          v
                                   Grafana 10.4 (6 panels, 10 s refresh)
@@ -114,8 +115,8 @@ HDFS /aircraft-states/            InfluxDB 2.7 bucket &quot;aircraft-states&quot
 
 <p>Everything runs from one <code>docker-compose.yml</code>: ZooKeeper, a single Kafka broker, an init container that creates the topic, a Hadoop namenode and datanode, InfluxDB, Grafana, two Flume containers, the Spark job and the Python poller. The README asks for 8 GB of RAM, mostly for Hadoop and Spark.</p>
 <p>The poller does the only real transformation before Kafka. adsb.lol sends <code>alt_baro</code> as a number in flight and as the string <code>"ground"</code> on the runway, so the producer turns that into a boolean and a zero:</p>
-<div class="hl"><pre><span></span><code><span class="n">alt_baro_raw</span> <span class="o">=</span> <span class="n">ac</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;alt_baro&quot;</span><span class="p">)</span>
-<span class="n">on_ground</span> <span class="o">=</span> <span class="p">(</span><span class="n">alt_baro_raw</span> <span class="o">==</span> <span class="s2">&quot;ground&quot;</span><span class="p">)</span>
+<div class="hl"><pre><span></span><code><span class="n">alt_baro_raw</span> <span class="o">=</span> <span class="n">ac</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"alt_baro"</span><span class="p">)</span>
+<span class="n">on_ground</span> <span class="o">=</span> <span class="p">(</span><span class="n">alt_baro_raw</span> <span class="o">==</span> <span class="s2">"ground"</span><span class="p">)</span>
 <span class="n">alt_baro</span> <span class="o">=</span> <span class="mf">0.0</span> <span class="k">if</span> <span class="n">on_ground</span> <span class="k">else</span> <span class="n">_num</span><span class="p">(</span><span class="n">alt_baro_raw</span><span class="p">)</span>
 </code></pre></div>
 
@@ -157,9 +158,9 @@ HDFS /aircraft-states/            InfluxDB 2.7 bucket &quot;aircraft-states&quot
 <div class="hl"><pre><span></span><code><span class="n">raw_query</span> <span class="o">=</span> <span class="p">(</span>
     <span class="n">parsed_df</span><span class="o">.</span><span class="n">writeStream</span>
     <span class="o">.</span><span class="n">foreachBatch</span><span class="p">(</span><span class="n">write_raw_to_influx</span><span class="p">)</span>
-    <span class="o">.</span><span class="n">outputMode</span><span class="p">(</span><span class="s2">&quot;append&quot;</span><span class="p">)</span>
-    <span class="o">.</span><span class="n">option</span><span class="p">(</span><span class="s2">&quot;checkpointLocation&quot;</span><span class="p">,</span> <span class="s2">&quot;/tmp/spark-checkpoint/raw&quot;</span><span class="p">)</span>
-    <span class="o">.</span><span class="n">trigger</span><span class="p">(</span><span class="n">processingTime</span><span class="o">=</span><span class="s2">&quot;10 seconds&quot;</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">outputMode</span><span class="p">(</span><span class="s2">"append"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">option</span><span class="p">(</span><span class="s2">"checkpointLocation"</span><span class="p">,</span> <span class="s2">"/tmp/spark-checkpoint/raw"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">trigger</span><span class="p">(</span><span class="n">processingTime</span><span class="o">=</span><span class="s2">"10 seconds"</span><span class="p">)</span>
     <span class="o">.</span><span class="n">start</span><span class="p">()</span>
 <span class="p">)</span>
 </code></pre></div>
@@ -176,7 +177,7 @@ HDFS /aircraft-states/            InfluxDB 2.7 bucket &quot;aircraft-states&quot
 <p>The upside is that both queries share one parsed DataFrame and one schema, and the whole job is about 200 lines of Python.</p>
 <h2 id="decision-3-cap-the-feed-instead-of-scaling-the-stack">Decision 3: cap the feed instead of scaling the stack<a class="h-anchor" href="#decision-3-cap-the-feed-instead-of-scaling-the-stack" title="Permanent link">#</a></h2>
 <p>A 250 nm circle around Cairo, or any of the global endpoints, can return hundreds of aircraft per call. Rather than size Kafka and Spark for that, I capped it in the poller:</p>
-<div class="hl"><pre><span></span><code><span class="n">aircraft</span> <span class="o">=</span> <span class="p">[</span><span class="n">a</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">aircraft</span> <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;lat&quot;</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">a</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;lon&quot;</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">]</span>
+<div class="hl"><pre><span></span><code><span class="n">aircraft</span> <span class="o">=</span> <span class="p">[</span><span class="n">a</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">aircraft</span> <span class="k">if</span> <span class="n">a</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"lat"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">a</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"lon"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">]</span>
 <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">aircraft</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">MAX_AIRCRAFT</span><span class="p">:</span>
     <span class="n">aircraft</span> <span class="o">=</span> <span class="n">aircraft</span><span class="p">[:</span><span class="n">MAX_AIRCRAFT</span><span class="p">]</span>
 </code></pre></div>

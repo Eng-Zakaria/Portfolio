@@ -1,0 +1,44 @@
+# Medium kit for articles/posts/adsb-flight-radar-streaming.md
+# Every number here is taken from the article itself.
+cover_title: "Live flight radar: Flume, Kafka, Spark Structured Streaming, InfluxDB"
+hook:
+  value: "300"
+  label: "aircraft per poll, one request every **10 seconds**"
+
+subtitle: "How live aircraft positions over Cairo flow through Flume, Kafka and Spark into a Grafana map, and what the design gets right and wrong."
+
+stats_after: "The problem"
+stats_title: "The pipeline in numbers"
+stats:
+  - value: "10 s"
+    label: "between polls of the adsb.lol API"
+  - value: "300"
+    label: "aircraft per request, the hard cap in the poller"
+  - value: "11"
+    label: "services started by one docker compose command"
+  - value: "6"
+    label: "panels in the provisioned Grafana dashboard"
+
+flow_after: "Architecture"
+flow:
+  title: "From a public API to a live map"
+  subtitle: "Every stage runs in Docker Compose on one machine."
+  caption: "The streaming pipeline in four stages"
+  steps:
+    - name: "Poll"
+      detail: "A Python poller flattens the adsb.lol response and drops rows with no position."
+      check: "every 10 s, max 300 aircraft"
+    - name: "Buffer"
+      detail: "A Flume agent posts events into a Kafka topic; a second agent archives to HDFS."
+      check: "3 partitions, 1 broker"
+    - name: "Process"
+      detail: "Spark Structured Streaming runs a raw query and a windowed aggregate query."
+      check: "every 10 s and every 30 s"
+    - name: "Show"
+      detail: "InfluxDB stores the points and Grafana draws the map and charts."
+      check: "10 s refresh"
+
+table_captions:
+  1: "The two Flume agents are set up differently on purpose"
+
+medium_tags: [Data Engineering, Apache Kafka, Spark, Big Data, Streaming]
