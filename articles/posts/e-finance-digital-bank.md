@@ -3,6 +3,7 @@ title: "E-Finance: a six-service digital bank scaffold, and where the money logi
 date: 2026-11-08
 summary: "A portfolio scaffold for a digital bank: a FastAPI core-banking API, a Spring Boot transaction service, four smaller Python services, a Postgres schema and three Airflow DAGs in one Docker Compose file. What each part does today, how money movements are kept consistent, and what still has to be wired before it runs end to end."
 tags: [Microservices, Docker, Data Engineering]
+cover: images/e-finance-digital-bank/cover.png
 draft: false
 ---
 

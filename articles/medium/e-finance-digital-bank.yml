@@ -1,0 +1,38 @@
+# Medium kit for articles/posts/e-finance-digital-bank.md
+# Every number here is taken from the article itself.
+cover_title: "E-Finance: a six-service digital bank scaffold"
+hook:
+  value: "93"
+  label: "FastAPI routes across the Python services, 44 of them in core banking"
+
+subtitle: "What the code does today, how a transfer stays consistent, and what is still unwired in a six-service bank scaffold."
+
+stats_title: "By the numbers"
+stats_after: "Architecture"
+stats:
+  - value: "6"
+    label: "backend services in one Docker Compose file"
+  - value: "93"
+    label: "FastAPI routes across the Python services (44 in core banking)"
+  - value: "10"
+    label: "tables in the 320-line Postgres schema"
+  - value: "3"
+    label: "Airflow DAGs, with idempotent upserts in the ETL load"
+
+flow_after: "Decision 1: store money as integer minor units, and write both legs of a transfer in one commit"
+flow:
+  title: "How an internal transfer stays consistent"
+  subtitle: "Two legs and both balance updates sit in one database transaction."
+  caption: "An internal transfer in the core-banking API"
+  steps:
+    - name: "Check"
+      detail: "Ownership, account status, daily and monthly limits and minimum balance, before any write."
+    - name: "Write both legs"
+      detail: "A TRANSFER_OUT row and a TRANSFER_IN row, each with balance_before and balance_after."
+    - name: "Commit once"
+      detail: "Both balances change and a single commit runs, so no half-transfer is left behind."
+
+table_captions:
+  1: "The six backend services and what each does today"
+
+medium_tags: [Software Engineering, Docker, Data Engineering, Fintech, Microservices]
