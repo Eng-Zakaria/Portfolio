@@ -1,0 +1,43 @@
+# Medium kit for articles/posts/python-sql-for-data-engineers.md
+# Every number here is taken from the article itself.
+cover_title: "The Python and SQL I actually use: CTEs, joins, Pandas cleansing"
+hook:
+  value: "30%"
+  label: "lower query latency after a CTE refactor (reported, about 30%)"
+
+subtitle: "The SQL and Python habits I rely on: shrink-then-join CTEs, fixed templates, keyed upserts and careful Excel reading."
+
+stats_after: "CTEs: shrink first, then join"
+stats_title: "From my own pipelines"
+stats:
+  - value: "30%"
+    label: "lower query latency at Nexlify, about, as reported"
+  - value: "0"
+    label: "dashboard timeouts after the refactor, as reported"
+  - value: "4"
+    label: "SQL dialects refactored: PostgreSQL, SQL Server, MySQL and SQLite"
+  - value: "5,000"
+    label: "rows per batch in the nightly recommender's MySQL upsert"
+
+flow_after: "Pandas: a careful reader, not a calculator"
+flow:
+  title: "The clinic ETL, from workbook to database"
+  subtitle: "pandas reads without guessing; the database load comes last."
+  caption: "The clinic ETL stages"
+  steps:
+    - name: "Read"
+      detail: "read_excel with dtype=object, so phones and dates are not reinterpreted."
+    - name: "Cleanse"
+      detail: "Small functions, one per field type: strings, phones, multi-values."
+    - name: "Quality scan"
+      detail: "Walks every row and reports problems before any load."
+      check: "4,925 rows scanned"
+    - name: "Diff"
+      detail: "Compares the file to fact_orders: new, changed, unchanged, missing."
+    - name: "Upsert"
+      detail: "Loads into PostgreSQL on a unique source row id, so reloads do not duplicate."
+
+table_captions:
+  1: "Where the evidence comes from"
+
+medium_tags: [Python, Sql, Data Engineering, Pandas, Database]
