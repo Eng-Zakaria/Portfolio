@@ -1,0 +1,45 @@
+# Medium kit for articles/posts/config-not-code-ingestion.md
+# Every number here is taken from the article itself.
+cover_title: "Config, not code: schema-drift gates and a cdp CLI"
+hook:
+  value: "64%"
+  label: "of 791 scraped records had no product name; the drift gate stopped the run"
+
+subtitle: "Each scraped site is a YAML file, and a drift check stops the run when selectors stop matching, instead of loading empty prices."
+
+stats_after: "Decision 1: the drift gate raises before anything lands"
+stats_title: "The scaffold in numbers"
+stats:
+  - value: "3"
+    label: "sources configured: 2 HTML sites and 1 API"
+  - value: "50%"
+    label: "null rate in a required field that stops the scrape"
+  - value: "30%"
+    label: "null rate in a required field that fails the landed file"
+  - value: "7"
+    label: "commands in the cdp CLI"
+
+flow_after: "Architecture"
+flow:
+  title: "Nothing lands until the layout check passes"
+  subtitle: "A layout change should stop the run, not load empty fields."
+  caption: "The path from a YAML config to a checked file"
+  steps:
+    - name: "Scrape"
+      detail: "A config-driven scraper applies the CSS selectors from the YAML file."
+      check: "3 retries, exponential backoff"
+    - name: "Drift check"
+      detail: "Zero records, or a required field mostly null, raises SchemaDriftError."
+      check: "stops above a 50% null rate"
+    - name: "Land"
+      detail: "Records are written as JSONL, partitioned by source and date."
+    - name: "Validate"
+      detail: "Null rate per required field, plus a duplicate count."
+      check: "fails above a 30% null rate"
+    - name: "Log"
+      detail: "The outcome goes to a run log that cdp status reads."
+
+table_captions:
+  1: "The seven cdp commands and what each one does"
+
+medium_tags: [Data Engineering, Python, Data Quality, Web Scraping, Airflow]
