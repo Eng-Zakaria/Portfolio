@@ -3,6 +3,7 @@ title: "Platform as code: Docker Compose, Kubernetes, Terraform, Jenkins"
 date: 2026-11-08
 summary: "How I containerise services with Docker Compose, gate repos with GitHub Actions, and write Terraform, Kubernetes and Jenkins configuration, with the exact status of each piece in the projects I draw from."
 tags: [DevOps, Docker, Infrastructure as Code]
+cover: images/docker-k8s-terraform/cover.png
 draft: false
 ---
 

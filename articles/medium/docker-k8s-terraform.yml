@@ -1,0 +1,42 @@
+# Medium kit for articles/posts/docker-k8s-terraform.md
+# Every number here is taken from the article itself.
+hook:
+  value: "80%"
+  label: "minimum test coverage in the CI that gates the estates lakehouse"
+
+subtitle: "How I package data services with Docker Compose, gate repos with CI, and write Terraform, Kubernetes and Jenkins, with honest status."
+
+stats_title: "By the numbers"
+stats_after: "Docker and Compose: the part I use every week"
+stats:
+  - value: "15"
+    label: "services in the retail Compose stack"
+  - value: "20"
+    label: "services in the petroleum Compose stack (16 + 4 override)"
+  - value: "10"
+    label: "Azure Terraform modules, gated on one use_local_dev flag"
+  - value: "80%"
+    label: "minimum pytest coverage in the estates lakehouse CI"
+
+flow_after: "CI with GitHub Actions: a gate is only a gate if it goes green"
+flow:
+  title: "One long CI job in the estates lakehouse"
+  subtitle: "Written; getting the ci and nightly workflows green on GitHub is the next step."
+  caption: "The ci workflow, stage by stage"
+  steps:
+    - name: "Lint and types"
+      detail: "ruff lint and format, then mypy."
+    - name: "Test"
+      detail: "pytest with a coverage floor."
+      check: "coverage >= 80%"
+    - name: "Build data"
+      detail: "Generate a small synthetic profile, ingest bronze and silver, reconcile, dbt build."
+    - name: "Quality gate"
+      detail: "The DQ gate fails on error severity; sqlfluff checks the SQL."
+    - name: "Infra and docs"
+      detail: "terraform validate, tflint, compose config, DagBag import test, mkdocs build --strict."
+
+table_captions:
+  1: "Where each tool shows up, and its status in that project"
+
+medium_tags: [Docker, Kubernetes, DevOps, Data Engineering, Software Engineering]
