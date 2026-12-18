@@ -1,0 +1,46 @@
+# Medium kit for articles/posts/credit-risk-mlops-loop.md
+# Every number here is taken from the article itself.
+hook:
+  value: "100,000"
+  label: "synthetic loan applications, generated at a 15% target default rate"
+
+subtitle: "How a validation gate, a decision API and two Airflow DAGs fit together on synthetic data, and which links are still unconnected."
+
+stats_title: "By the numbers"
+stats_after: "The problem"
+stats:
+  - value: "100,000"
+    label: "synthetic loan applications from the generator"
+  - value: "15%"
+    label: "target default rate, reached by flipping labels at random"
+  - value: "70/10/20"
+    label: "stratified train, validation and test split"
+  - value: "≥ 0.70"
+    label: "minimum test AUC; Gini ≥ 0.40 and KS ≥ 0.30 also block a deploy"
+
+flow_after: "Decision 2: a hard validation gate before anything ships"
+flow:
+  title: "From generated data to a decision"
+  subtitle: "The deploy step and the API are not yet connected: the API loads models/ensemble."
+  caption: "The credit-risk pipeline, as the code defines it"
+  steps:
+    - name: "Generate"
+      detail: "A script builds synthetic applications; the default flag comes from a logistic formula."
+      check: "15% target default rate"
+    - name: "Features"
+      detail: "Split first, then fit median fill, clipping, scaling and target encoding on train only."
+      check: "70/10/20 stratified split"
+    - name: "Train"
+      detail: "XGBoost, LightGBM and CatBoost with early stopping; metrics logged to MLflow."
+    - name: "Validate"
+      detail: "The best model by test AUC must pass the gate, or deploy never runs."
+      check: "AUC ≥ 0.70, Gini ≥ 0.40, KS ≥ 0.30"
+    - name: "Decide"
+      detail: "FastAPI turns the PD into a risk band and APPROVE, REVIEW or DECLINE."
+      check: "PD ≥ 0.50 is DECLINE"
+
+table_captions:
+  1: "The validation gate: three checks block a deploy, three only warn"
+  2: "From probability of default to a decision"
+
+medium_tags: [Machine Learning, MLOps, Python, Data Science, Artificial Intelligence]
