@@ -1,0 +1,43 @@
+# Medium kit for articles/posts/petroleum-nifi-beam-flink.md
+# Every number here is taken from the article itself.
+cover_title: "Wells meet markets: NiFi, RabbitMQ and Beam-on-Flink"
+hook:
+  value: "20"
+  label: "Docker Compose services in a portfolio scaffold, not yet run end to end"
+
+subtitle: "A design walk-through of well telemetry and oil-price feeds routed through RabbitMQ, NiFi and an Apache Beam job on Flink."
+
+stats_after: "Architecture"
+stats_title: "The scaffold in numbers"
+stats:
+  - value: "20"
+    label: "Compose services: 16 in the base file plus 4 in the override"
+  - value: "518,460"
+    label: "10-second sensor readings in the largest of six synthetic datasets"
+  - value: "8"
+    label: "RabbitMQ queues across 3 exchanges"
+  - value: "30"
+    label: "samples a window needs before the Beam job scores anything"
+
+flow_after: "The problem"
+flow:
+  title: "How the pieces are meant to connect"
+  subtitle: "Each component works on its own; connecting the hops is the next step."
+  caption: "The designed data path"
+  steps:
+    - name: "Replay and scrapers"
+      detail: "A sensor replay simulator, plus EIA and Baker Hughes scrapers."
+    - name: "RabbitMQ"
+      detail: "A broker with TTLs, length caps and reject-publish overflow."
+      check: "1,000,000 messages max, 24 h TTL"
+    - name: "NiFi"
+      detail: "Validation and routing flows, created through the REST API."
+    - name: "Beam on Flink"
+      detail: "Sliding-window anomaly detection keyed by well and sensor."
+      check: "5-minute windows, every minute"
+
+table_captions:
+  1: "The six generated datasets, 49.51 MB in total"
+  2: "Each RabbitMQ queue, who publishes and who consumes it"
+
+medium_tags: [Data Engineering, Apache Kafka, Big Data, Streaming, Docker]
