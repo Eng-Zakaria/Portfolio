@@ -1,0 +1,40 @@
+# Medium kit for articles/posts/arabic-rag-graduation-project.md
+# Every number here is taken from the article itself.
+cover_title: "My graduation-project Arabic QA app, and what production taught me after"
+hook:
+  value: "28.4%"
+  label: "full-pipeline pass rate (64 of 225) at Waffarha, against 87.8% for retrieval"
+
+subtitle: "A hadith question-answering web app from my university graduation project, and the gaps I closed later in production RAG."
+
+stats_after: "What production taught me after"
+stats_title: "Production, two years later"
+stats:
+  - value: "87.8%"
+    label: "retrieval: 151 of 172 checked cases"
+  - value: "28.4%"
+    label: "full pipeline: 64 of 225 cases"
+  - value: "225"
+    label: "cases in the production eval suite"
+  - value: "20"
+    label: "categories in that suite, including prompt injection and out-of-scope"
+
+flow_after: "Architecture"
+flow:
+  title: "How a question moved through the app"
+  subtitle: "The model, data and retrieval lived in a separate Hugging Face Space."
+  caption: "The question-answering path in the Django app"
+  steps:
+    - name: "Ask"
+      detail: "A signed-in user submits a question through a plain HTML form."
+    - name: "Call"
+      detail: "Django calls the hosted Space through gradio_client, one call per question."
+    - name: "Store"
+      detail: "The answer comes back as one string and is saved per user in SQLite."
+    - name: "Search"
+      detail: "History is filtered with Django's icontains on the question or answer."
+
+table_captions:
+  1: "What the repository shows"
+
+medium_tags: [Rag, LLM, Artificial Intelligence, Python, Django]

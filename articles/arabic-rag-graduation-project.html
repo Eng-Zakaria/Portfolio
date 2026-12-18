@@ -13,7 +13,7 @@
   <meta property="og:description" content="A look at the Django web app my team built around a hosted hadith question-answering model at Helwan University, what it did and didn&#x27;t do, and which of its gaps I closed later in production RAG at Waffarha.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://eng-zakaria.github.io/Portfolio/articles/arabic-rag-graduation-project.html">
-  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/assets/Profile.png">
+  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/articles/images/arabic-rag-graduation-project/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" type="application/rss+xml" title="Mohammed Zakaria — Articles" href="https://eng-zakaria.github.io/Portfolio/feed.xml">
   <script src="../js/theme-init.js"></script>
@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../css/article.css?v=20261108f">
   <link rel="stylesheet" href="../css/article-code.css?v=20261108f">
   <meta property="article:published_time" content="2026-11-08">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "My graduation-project Arabic QA app, and what production taught me after", "description": "A look at the Django web app my team built around a hosted hadith question-answering model at Helwan University, what it did and didn't do, and which of its gaps I closed later in production RAG at Waffarha.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/arabic-rag-graduation-project.html", "wordCount": 1532, "keywords": "RAG, Arabic NLP, LLM"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "My graduation-project Arabic QA app, and what production taught me after", "description": "A look at the Django web app my team built around a hosted hadith question-answering model at Helwan University, what it did and didn't do, and which of its gaps I closed later in production RAG at Waffarha.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/arabic-rag-graduation-project.html", "wordCount": 1522, "keywords": "RAG, Arabic NLP, LLM", "image": "https://eng-zakaria.github.io/Portfolio/articles/images/arabic-rag-graduation-project/cover.png"}</script>
   <script defer src="../js/main.js?v=20261108f"></script>
   <script defer src="../js/theme-controls.js"></script>
   <script defer src="../js/article.js?v=20261108f"></script>
@@ -68,6 +68,7 @@
           <span><i class="fa-solid fa-user-pen" aria-hidden="true"></i>Mohammed Zakaria</span>
         </div>
       </header>
+      <figure class="post-cover"><img src="images/arabic-rag-graduation-project/cover.png" alt="" loading="eager"></figure>
       <div class="post-layout">
         <aside class="post-toc"><details open><summary>On this page</summary><div class="toc">
 <ul>
@@ -99,22 +100,22 @@
    |-- home, loginUser, logout ---------&gt; SQLite: Login (name, email, hashed password)
    |-- answer --+----------------------&gt;  SQLite: Answer (login FK, question_text,
    |            |                                  answer_text, created_at)
-   |            +--&gt; gradio_client.Client(&quot;Mohamed-Maher/Hadith-QA-System&quot;)
-   |                   .predict(question=..., api_name=&quot;/predict&quot;)
+   |            +--&gt; gradio_client.Client("Mohamed-Maher/Hadith-QA-System")
+   |                   .predict(question=..., api_name="/predict")
    |                   -&gt; Hugging Face Space (model, data and retrieval live here,
    |                      not in this repo)
    |-- search_history -----------------&gt; SQLite: icontains on question or answer
 
  Separate widget on the landing page (client side only):
-   &quot;New Hadith&quot; button -&gt; api.hadith.gading.dev/books/bukhari?range=300-500
+   "New Hadith" button -&gt; api.hadith.gading.dev/books/bukhari?range=300-500
                           -&gt; shows the Arabic text of a random result
 </code></pre></div>
 
 <p>The whole app is three dependencies (<code>Django</code>, <code>gradio-client</code>, <code>Pillow</code>), five routes, two models and four migrations. The core of the answer path is short enough to quote:</p>
-<div class="hl"><pre><span></span><code><span class="n">client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">(</span><span class="s2">&quot;Mohamed-Maher/Hadith-QA-System&quot;</span><span class="p">)</span>
+<div class="hl"><pre><span></span><code><span class="n">client</span> <span class="o">=</span> <span class="n">Client</span><span class="p">(</span><span class="s2">"Mohamed-Maher/Hadith-QA-System"</span><span class="p">)</span>
 <span class="n">result</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span>
     <span class="n">question</span><span class="o">=</span><span class="n">question_text</span><span class="p">,</span>
-    <span class="n">api_name</span><span class="o">=</span><span class="s2">&quot;/predict&quot;</span>
+    <span class="n">api_name</span><span class="o">=</span><span class="s2">"/predict"</span>
 <span class="p">)</span>
 <span class="n">answer</span> <span class="o">=</span> <span class="n">Answer</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
     <span class="n">question_text</span><span class="o">=</span><span class="n">question_text</span><span class="p">,</span>

@@ -3,6 +3,7 @@ title: "My graduation-project Arabic QA app, and what production taught me after
 date: 2026-11-08
 summary: "A look at the Django web app my team built around a hosted hadith question-answering model at Helwan University, what it did and didn't do, and which of its gaps I closed later in production RAG at Waffarha."
 tags: [RAG, Arabic NLP, LLM]
+cover: images/arabic-rag-graduation-project/cover.png
 draft: false
 ---
 
