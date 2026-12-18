@@ -3,6 +3,7 @@ title: "Retrieval hit rate isn't answer accuracy: measuring a bilingual (Arabic/
 date: 2026-11-08
 summary: "How I benchmarked and evaluated retrieval for Waffarha's Arabic/English customer-service assistant, why a retrieval hit rate and an end-to-end score must be reported together, and what the per-category gap told us to fix."
 tags: [RAG, Evaluation, Arabic NLP]
+cover: images/bilingual-rag-retrieval-hit-rate/cover.png
 draft: false
 ---
 

@@ -1,0 +1,26 @@
+# Medium kit for articles/posts/bilingual-rag-retrieval-hit-rate.md
+# Every number here is taken from the article itself.
+cover_title: "Retrieval hit rate isn't answer accuracy: measuring a bilingual RAG"
+hook:
+  value: "87.8%"
+  label: "retrieval hit rate, against **28.4%** for the full pipeline in the same run"
+
+subtitle: "Why a retrieval hit rate and an end-to-end score must be reported together, and what the per-category gap told us to fix."
+
+stats_after: "The problem: one number, two very different questions"
+stats_title: "Same run, same index, same day"
+stats:
+  - value: "87.8%"
+    label: "retrieval: 151 of 172 checked cases"
+  - value: "28.4%"
+    label: "full pipeline: 64 of 225 cases"
+  - value: "225"
+    label: "eval cases across 20 categories: 203 Arabic, 11 English, 11 mixed"
+  - value: "9,106"
+    label: "documents in the index: 96 FAQ entries and 9,010 offers"
+
+table_captions:
+  1: "Embedding models compared on an 89-question set"
+  2: "Retrieval and full-pipeline results, with what each covers"
+
+medium_tags: [Rag, LLM, Machine Learning, Artificial Intelligence, Data Science]
