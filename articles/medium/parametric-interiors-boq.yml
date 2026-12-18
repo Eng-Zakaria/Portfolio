@@ -1,0 +1,46 @@
+# Medium kit for articles/posts/parametric-interiors-boq.md
+# Every number here is taken from the article itself.
+cover_title: "Ten interior specs, one priced BOQ: Revit generation from JSON"
+hook:
+  value: "156,733"
+  label: "BOQ total across nine priced projects, from specs alone"
+
+subtitle: "How one JSON spec per interior builds a Revit model, writes an IFC4 copy and prices a bill of quantities."
+
+stats_after: "Results"
+stats_title: "What the pipeline produced"
+stats:
+  - value: "156,733"
+    label: "BOQ total across nine priced projects (README uses $)"
+  - value: "219"
+    label: "BOQ rows, with zero unpriced rows"
+  - value: "54"
+    label: "pytest tests, all passing locally in about four seconds"
+  - value: "9"
+    label: "Revit build logs, all ending with an empty errors list"
+
+flow_after: "Architecture"
+flow:
+  title: "One JSON spec, three outputs"
+  subtitle: "The validation, audit and BOQ half runs anywhere; the modelling half runs inside Revit 2026."
+  caption: "From spec to Revit model, IFC4 copy and BOQ"
+  steps:
+    - name: "JSON spec"
+      detail: "One schema v2 file per project: levels, walls, rooms, fixtures, sheets."
+    - name: "Validate"
+      detail: "Plain Python checks the spec and expands every fixture by quantity."
+      check: "0 schema errors on 11 specs"
+    - name: "Price"
+      detail: "Group elements, multiply by the spec price, write a BOQ CSV."
+      check: "219 rows, 0 unpriced"
+    - name: "Build"
+      detail: "pyRevit builds the .rvt, one transaction per element, logged."
+      check: "9 build logs, errors: []"
+    - name: "Export IFC4"
+      detail: "ifcopenshell writes an IFC4 file straight from the same spec."
+      check: "10 projects with an .ifc"
+
+table_captions:
+  1: "Ten projects: rooms, fixtures, sheets and BOQ totals"
+
+medium_tags: [Python, Automation, Architecture, Software Engineering, Data Engineering]
