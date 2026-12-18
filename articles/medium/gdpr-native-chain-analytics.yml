@@ -1,0 +1,42 @@
+# Medium kit for articles/posts/gdpr-native-chain-analytics.md
+# Every number here is taken from the article itself.
+cover_title: "Masking on-chain data for GDPR: what a gate can and can't do"
+hook:
+  value: "2,555"
+  label: "default days the audit log keeps IP addresses and raw request payloads"
+
+subtitle: "A privacy layer for Ethereum and Bitcoin data: what masking, audit logging and retention do in code, and where they fall short."
+
+stats_title: "By the numbers"
+stats_after: "Results"
+stats:
+  - value: "8"
+    label: "regex patterns for PII, with 4 masking modes"
+  - value: "11"
+    label: "sensitive field names the masker looks for"
+  - value: "2,555"
+    label: "default days of audit-log retention, about seven years"
+  - value: "31"
+    label: "test functions, 11 of them for compliance"
+
+flow_after: "Architecture"
+flow:
+  title: "Mask, audit, retain"
+  subtitle: "Storage and retention are written but not yet called by the ingestors."
+  caption: "The privacy layer in front of everything the service returns"
+  steps:
+    - name: "Ingest"
+      detail: "Ethereum blocks, Bitcoin transactions and market prices."
+    - name: "Mask"
+      detail: "Truncate from and to addresses, run the regex PII scan, mask nested fields."
+      check: "8 patterns, 4 mask modes"
+    - name: "Audit"
+      detail: "One audit_logs row per processing call, with record counts and timing."
+    - name: "Retain"
+      detail: "A ledger of scheduled deletions; cleanup deletes rows and marks the entry."
+      check: "default 365 days"
+
+table_captions:
+  1: "Each privacy control, and its state in the code"
+
+medium_tags: [Blockchain, Data Privacy, Data Engineering, Python, Software Engineering]

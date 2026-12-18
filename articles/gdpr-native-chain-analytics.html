@@ -13,7 +13,7 @@
   <meta property="og:description" content="A privacy layer for Ethereum, Bitcoin and market data: regex PII masking, address truncation, an audit-log table and retention scheduling. What the code implements, the trade-offs, and the next steps to make the controls hold.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://eng-zakaria.github.io/Portfolio/articles/gdpr-native-chain-analytics.html">
-  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/assets/Profile.png">
+  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/articles/images/gdpr-native-chain-analytics/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" type="application/rss+xml" title="Mohammed Zakaria — Articles" href="https://eng-zakaria.github.io/Portfolio/feed.xml">
   <script src="../js/theme-init.js"></script>
@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../css/article.css?v=20261108f">
   <link rel="stylesheet" href="../css/article-code.css?v=20261108f">
   <meta property="article:published_time" content="2026-11-08">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Masking on-chain data for GDPR: what a privacy gate can and can't do", "description": "A privacy layer for Ethereum, Bitcoin and market data: regex PII masking, address truncation, an audit-log table and retention scheduling. What the code implements, the trade-offs, and the next steps to make the controls hold.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/gdpr-native-chain-analytics.html", "wordCount": 1387, "keywords": "Data Privacy, Data Governance, Blockchain"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Masking on-chain data for GDPR: what a privacy gate can and can't do", "description": "A privacy layer for Ethereum, Bitcoin and market data: regex PII masking, address truncation, an audit-log table and retention scheduling. What the code implements, the trade-offs, and the next steps to make the controls hold.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/gdpr-native-chain-analytics.html", "wordCount": 1381, "keywords": "Data Privacy, Data Governance, Blockchain", "image": "https://eng-zakaria.github.io/Portfolio/articles/images/gdpr-native-chain-analytics/cover.png"}</script>
   <script defer src="../js/main.js?v=20261108f"></script>
   <script defer src="../js/theme-controls.js"></script>
   <script defer src="../js/article.js?v=20261108f"></script>
@@ -68,6 +68,7 @@
           <span><i class="fa-solid fa-user-pen" aria-hidden="true"></i>Mohammed Zakaria</span>
         </div>
       </header>
+      <figure class="post-cover"><img src="images/gdpr-native-chain-analytics/cover.png" alt="" loading="eager"></figure>
       <div class="post-layout">
         <aside class="post-toc"><details open><summary>On this page</summary><div class="toc">
 <ul>
@@ -114,11 +115,11 @@
 <h2 id="decision-1-mask-on-ingest-with-truncation-instead-of-keyed-pseudonyms">Decision 1: mask on ingest, with truncation instead of keyed pseudonyms<a class="h-anchor" href="#decision-1-mask-on-ingest-with-truncation-instead-of-keyed-pseudonyms" title="Permanent link">#</a></h2>
 <p><code>DataMasker</code> has 8 regex patterns (email, phone, SSN, card number, IBAN, street address, IPv4, wallet address), a list of 11 sensitive field names, and four modes: <code>partial</code>, <code>full</code>, <code>hash</code> and <code>tokenize</code>. Sender and recipient addresses get special handling that keeps their shape:</p>
 <div class="hl"><pre><span></span><code><span class="c1"># Ethereum address</span>
-<span class="k">if</span> <span class="n">address</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;0x&#39;</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">address</span><span class="p">)</span> <span class="o">==</span> <span class="mi">42</span><span class="p">:</span>
-    <span class="k">return</span> <span class="n">address</span><span class="p">[:</span><span class="mi">6</span><span class="p">]</span> <span class="o">+</span> <span class="s1">&#39;*&#39;</span> <span class="o">*</span> <span class="mi">32</span> <span class="o">+</span> <span class="n">address</span><span class="p">[</span><span class="o">-</span><span class="mi">4</span><span class="p">:]</span>
+<span class="k">if</span> <span class="n">address</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'0x'</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">address</span><span class="p">)</span> <span class="o">==</span> <span class="mi">42</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">address</span><span class="p">[:</span><span class="mi">6</span><span class="p">]</span> <span class="o">+</span> <span class="s1">'*'</span> <span class="o">*</span> <span class="mi">32</span> <span class="o">+</span> <span class="n">address</span><span class="p">[</span><span class="o">-</span><span class="mi">4</span><span class="p">:]</span>
 <span class="c1"># Bitcoin address</span>
 <span class="k">elif</span> <span class="nb">len</span><span class="p">(</span><span class="n">address</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">26</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">address</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">35</span><span class="p">:</span>
-    <span class="k">return</span> <span class="n">address</span><span class="p">[:</span><span class="mi">4</span><span class="p">]</span> <span class="o">+</span> <span class="s1">&#39;*&#39;</span> <span class="o">*</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">address</span><span class="p">)</span> <span class="o">-</span> <span class="mi">8</span><span class="p">)</span> <span class="o">+</span> <span class="n">address</span><span class="p">[</span><span class="o">-</span><span class="mi">4</span><span class="p">:]</span>
+    <span class="k">return</span> <span class="n">address</span><span class="p">[:</span><span class="mi">4</span><span class="p">]</span> <span class="o">+</span> <span class="s1">'*'</span> <span class="o">*</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">address</span><span class="p">)</span> <span class="o">-</span> <span class="mi">8</span><span class="p">)</span> <span class="o">+</span> <span class="n">address</span><span class="p">[</span><span class="o">-</span><span class="mi">4</span><span class="p">:]</span>
 </code></pre></div>
 
 <p>The trade-off I chose was readability and schema fit over strength. A masked Ethereum address is still 42 characters, so it fits the <code>String(42)</code> column, and an analyst can still eyeball <code>0x1a2b…9f0e</code>. The cost is that this is truncation, not pseudonymisation in any strong sense. Eight hex characters from a public ledger are enough to search for candidate matches, so anyone with chain access can re-identify most masked addresses. The <code>hash</code> mode (unsalted SHA-256, cut to 16 hex characters) and <code>tokenize</code> mode (unsalted MD5) have the same weakness: the full set of addresses is public, so an attacker can hash all of them and build a lookup table.</p>
