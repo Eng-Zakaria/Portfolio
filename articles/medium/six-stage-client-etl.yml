@@ -1,0 +1,40 @@
+cover_title: "Preflight, quality, diff, backup, load: a 6-stage ETL for a paying client"
+hook:
+  value: "4,925"
+  label: "rows re-sent every day, and a six-stage ETL that loads them safely"
+subtitle: "How a clinic's daily Excel workbook becomes a PostgreSQL star schema, and what the first real runs showed about the gaps between stages."
+
+stats_after: "Architecture"
+stats_title: "The first real runs"
+stats:
+  - value: "4,925"
+    label: "rows in the daily workbook, re-sent in full each day"
+  - value: "29"
+    label: "required columns in the entry sheet"
+  - value: "4,908"
+    label: "orders loaded in the second run, with 17 rows skipped"
+  - value: "838"
+    label: "unmatched staff names sent to the review queue"
+
+flow_after: "Decision 1: a stable row key, not row position"
+flow:
+  title: "From file to warehouse, stage by stage"
+  subtitle: "Only an unreadable file stops the run. Everything else is checked and logged."
+  caption: "The daily ETL"
+  steps:
+    - name: "Preflight"
+      detail: "Is the file readable, with all 29 expected columns?"
+    - name: "Checks"
+      detail: "Live database schema, then a data quality scan of the rows."
+    - name: "Diff"
+      detail: "New, changed, unchanged and DB-only rows; --dry-run stops here."
+    - name: "Backup"
+      detail: "Timestamped pg_dump, skipped if nothing is pending."
+    - name: "Load"
+      detail: "Upsert by source_row_id, rebuild bridges, link journey chains."
+
+table_captions:
+  1: "What each of the six stages checks, and whether it stops the run"
+  2: "Two full runs against the same 4,925-row sheet"
+
+medium_tags: [Data Engineering, ETL, Postgresql, Data Quality, Power BI]

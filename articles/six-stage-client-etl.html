@@ -13,7 +13,7 @@
   <meta property="og:description" content="How I turned a clinic&#x27;s daily Excel workbook into a PostgreSQL star schema with a six-stage ETL, and what the first real runs showed me about the gaps between the stages.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://eng-zakaria.github.io/Portfolio/articles/six-stage-client-etl.html">
-  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/assets/Profile.png">
+  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/articles/images/six-stage-client-etl/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" type="application/rss+xml" title="Mohammed Zakaria — Articles" href="https://eng-zakaria.github.io/Portfolio/feed.xml">
   <script src="../js/theme-init.js"></script>
@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../css/article.css?v=20261108f">
   <link rel="stylesheet" href="../css/article-code.css?v=20261108f">
   <meta property="article:published_time" content="2026-11-08">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Preflight, quality, diff, backup, load: a 6-stage ETL for a paying client", "description": "How I turned a clinic's daily Excel workbook into a PostgreSQL star schema with a six-stage ETL, and what the first real runs showed me about the gaps between the stages.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/six-stage-client-etl.html", "wordCount": 1767, "keywords": "ETL, Data Quality, MySQL"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Preflight, quality, diff, backup, load: a 6-stage ETL for a paying client", "description": "How I turned a clinic's daily Excel workbook into a PostgreSQL star schema with a six-stage ETL, and what the first real runs showed me about the gaps between the stages.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/six-stage-client-etl.html", "wordCount": 1733, "keywords": "ETL, Data Quality, MySQL", "image": "https://eng-zakaria.github.io/Portfolio/articles/images/six-stage-client-etl/cover.png"}</script>
   <script defer src="../js/main.js?v=20261108f"></script>
   <script defer src="../js/theme-controls.js"></script>
   <script defer src="../js/article.js?v=20261108f"></script>
@@ -64,10 +64,11 @@
         <p class="post-lede">How I turned a clinic&#x27;s daily Excel workbook into a PostgreSQL star schema with a six-stage ETL, and what the first real runs showed me about the gaps between the stages.</p>
         <div class="post-meta">
           <span><i class="fa-regular fa-calendar" aria-hidden="true"></i><time datetime="2026-11-08">8 Nov 2026</time></span>
-          <span><i class="fa-regular fa-clock" aria-hidden="true"></i>9 min read</span>
+          <span><i class="fa-regular fa-clock" aria-hidden="true"></i>8 min read</span>
           <span><i class="fa-solid fa-user-pen" aria-hidden="true"></i>Mohammed Zakaria</span>
         </div>
       </header>
+      <figure class="post-cover"><img src="images/six-stage-client-etl/cover.png" alt="" loading="eager"></figure>
       <div class="post-layout">
         <aside class="post-toc"><details open><summary>On this page</summary><div class="toc">
 <ul>
@@ -167,17 +168,17 @@
 <h2 id="decision-1-a-stable-row-key-not-row-position">Decision 1: a stable row key, not row position<a class="h-anchor" href="#decision-1-a-stable-row-key-not-row-position" title="Permanent link">#</a></h2>
 <p>Daily reruns are only safe if the ETL can recognise a row it has seen before. I added an <code>Entry_ID</code> column to the sheet and use it as the natural key. When it is missing, the code falls back to a hash:</p>
 <div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">make_source_row_id</span><span class="p">(</span><span class="n">row</span><span class="p">):</span>
-    <span class="n">entry_id</span> <span class="o">=</span> <span class="n">clean_str</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Entry_ID&quot;</span><span class="p">))</span>
+    <span class="n">entry_id</span> <span class="o">=</span> <span class="n">clean_str</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Entry_ID"</span><span class="p">))</span>
     <span class="k">if</span> <span class="n">entry_id</span><span class="p">:</span>
-        <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;eid:</span><span class="si">{</span><span class="n">entry_id</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"eid:</span><span class="si">{</span><span class="n">entry_id</span><span class="si">}</span><span class="s2">"</span>
     <span class="n">fallback_parts</span> <span class="o">=</span> <span class="p">[</span>
-        <span class="n">clean_phone</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Phone&quot;</span><span class="p">))</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-        <span class="nb">str</span><span class="p">(</span><span class="n">to_date</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Order_Date&quot;</span><span class="p">))</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span><span class="p">),</span>
-        <span class="n">clean_str</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Order_Time&quot;</span><span class="p">))</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-        <span class="nb">str</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Order_Sequence&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">&quot;1&quot;</span><span class="p">),</span>
+        <span class="n">clean_phone</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Phone"</span><span class="p">))</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="nb">str</span><span class="p">(</span><span class="n">to_date</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Order_Date"</span><span class="p">))</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">),</span>
+        <span class="n">clean_str</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Order_Time"</span><span class="p">))</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="nb">str</span><span class="p">(</span><span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Order_Sequence"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"1"</span><span class="p">),</span>
     <span class="p">]</span>
-    <span class="n">raw</span> <span class="o">=</span> <span class="s2">&quot;|&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">fallback_parts</span><span class="p">)</span>
-    <span class="k">return</span> <span class="s2">&quot;hash:&quot;</span> <span class="o">+</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">&quot;utf-8&quot;</span><span class="p">))</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">32</span><span class="p">]</span>
+    <span class="n">raw</span> <span class="o">=</span> <span class="s2">"|"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">fallback_parts</span><span class="p">)</span>
+    <span class="k">return</span> <span class="s2">"hash:"</span> <span class="o">+</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">32</span><span class="p">]</span>
 </code></pre></div>
 
 <p><code>fact_orders.source_row_id</code> is <code>UNIQUE</code>, so the load updates existing orders instead of duplicating them. Bridge rows have no natural key, so for each order the load deletes its department, service, performer and upsell rows and inserts the current ones. That is how corrections in the sheet reach the database, not just new rows.</p>
@@ -186,11 +187,11 @@
 <h2 id="decision-2-match-staff-never-create-them">Decision 2: match staff, never create them<a class="h-anchor" href="#decision-2-match-staff-never-create-them" title="Permanent link">#</a></h2>
 <p>This is where the two versions differ most. The later MySQL warehouse loader auto-creates unknown staff with <code>group_name = 'Unassigned'</code> so rows stop erroring. In the PostgreSQL version I went the other way. <code>dim_staff</code> is maintained by hand in a seed file, every staff member has one of six groups enforced by a <code>CHECK</code> constraint, and the ETL only looks names up:</p>
 <div class="hl"><pre><span></span><code><span class="bp">self</span><span class="o">.</span><span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;INSERT INTO etl_unmatched_staff (clinic_id, role_context, raw_name, source_row_id)</span>
-<span class="sd">       VALUES (%s, %s, %s, %s)&quot;&quot;&quot;</span><span class="p">,</span>
+<span class="w">    </span><span class="sd">"""INSERT INTO etl_unmatched_staff (clinic_id, role_context, raw_name, source_row_id)</span>
+<span class="sd">       VALUES (%s, %s, %s, %s)"""</span><span class="p">,</span>
     <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">clinic_id</span><span class="p">,</span> <span class="n">role_context</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">source_row_id</span><span class="p">),</span>
 <span class="p">)</span>
-<span class="bp">self</span><span class="o">.</span><span class="n">stats</span><span class="p">[</span><span class="s2">&quot;unmatched_staff&quot;</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+<span class="bp">self</span><span class="o">.</span><span class="n">stats</span><span class="p">[</span><span class="s2">"unmatched_staff"</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
 <span class="k">return</span> <span class="kc">None</span>
 </code></pre></div>
 

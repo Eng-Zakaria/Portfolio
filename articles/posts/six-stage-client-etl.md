@@ -3,6 +3,7 @@ title: "Preflight, quality, diff, backup, load: a 6-stage ETL for a paying clien
 date: 2026-11-08
 summary: "How I turned a clinic's daily Excel workbook into a PostgreSQL star schema with a six-stage ETL, and what the first real runs showed me about the gaps between the stages."
 tags: [ETL, Data Quality, MySQL]
+cover: images/six-stage-client-etl/cover.png
 draft: false
 ---
 
