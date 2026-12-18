@@ -3,6 +3,7 @@ title: "A 0–100 health score for Revit models: design and scoring trade-offs"
 date: 2026-11-08
 summary: "How my pyRevit model-health auditor turns Revit API checks into a single 0–100 score, the trade-offs behind the formula, and the next steps to a first run on a live model."
 tags: [BIM, Python, Automation]
+cover: images/revit-model-health-score/cover.png
 draft: false
 ---
 

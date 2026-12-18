@@ -1,0 +1,38 @@
+cover_title: "A 0–100 health score for Revit models: design and scoring trade-offs"
+hook:
+  value: "1,940"
+  label: "lines of Python behind a one-click audit of a Revit model"
+subtitle: "How Revit API checks become one 0–100 score, and where the subtractive formula, the 80% majority rule and in-Revit design fall short."
+
+stats_after: "Architecture"
+stats_title: "How the score works"
+stats:
+  - value: "1,940"
+    label: "lines of Python in the pyRevit extension"
+  - value: "−10"
+    label: "points for each critical finding, starting from 100"
+  - value: "−2"
+    label: "points for each warning"
+  - value: "80%"
+    label: "share of a category a parameter value must hold, or it is flagged"
+
+flow_after: "Decision 1: a subtractive score instead of a ratio"
+flow:
+  title: "From open model to one number"
+  subtitle: "The audit runs inside Revit, on the live model, through the Revit API."
+  caption: "The audit pipeline"
+  steps:
+    - name: "Collect"
+      detail: "Gather elements by category with FilteredElementCollector."
+    - name: "Analyze"
+      detail: "Orphans, parameter consistency, views, performance and worksets."
+    - name: "Score"
+      detail: "Critical = orphaned findings; warnings = outliers and view issues."
+      check: "max(0, 100 − 10×critical − 2×warnings)"
+    - name: "Report"
+      detail: "JSON file, HTML report and a WPF dashboard with 6 tabs."
+
+table_captions:
+  1: "The five analyzers, what each flags, and how it counts toward the score"
+
+medium_tags: [BIM, Python, Automation, Data Quality, Software Engineering]

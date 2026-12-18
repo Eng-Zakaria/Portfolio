@@ -13,7 +13,7 @@
   <meta property="og:description" content="How my pyRevit model-health auditor turns Revit API checks into a single 0–100 score, the trade-offs behind the formula, and the next steps to a first run on a live model.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://eng-zakaria.github.io/Portfolio/articles/revit-model-health-score.html">
-  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/assets/Profile.png">
+  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/articles/images/revit-model-health-score/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" type="application/rss+xml" title="Mohammed Zakaria — Articles" href="https://eng-zakaria.github.io/Portfolio/feed.xml">
   <script src="../js/theme-init.js"></script>
@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../css/article.css?v=20261108f">
   <link rel="stylesheet" href="../css/article-code.css?v=20261108f">
   <meta property="article:published_time" content="2026-11-08">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "A 0–100 health score for Revit models: design and scoring trade-offs", "description": "How my pyRevit model-health auditor turns Revit API checks into a single 0–100 score, the trade-offs behind the formula, and the next steps to a first run on a live model.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/revit-model-health-score.html", "wordCount": 1309, "keywords": "BIM, Python, Automation"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "A 0–100 health score for Revit models: design and scoring trade-offs", "description": "How my pyRevit model-health auditor turns Revit API checks into a single 0–100 score, the trade-offs behind the formula, and the next steps to a first run on a live model.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/revit-model-health-score.html", "wordCount": 1305, "keywords": "BIM, Python, Automation", "image": "https://eng-zakaria.github.io/Portfolio/articles/images/revit-model-health-score/cover.png"}</script>
   <script defer src="../js/main.js?v=20261108f"></script>
   <script defer src="../js/theme-controls.js"></script>
   <script defer src="../js/article.js?v=20261108f"></script>
@@ -68,6 +68,7 @@
           <span><i class="fa-solid fa-user-pen" aria-hidden="true"></i>Mohammed Zakaria</span>
         </div>
       </header>
+      <figure class="post-cover"><img src="images/revit-model-health-score/cover.png" alt="" loading="eager"></figure>
       <div class="post-layout">
         <aside class="post-toc"><details open><summary>On this page</summary><div class="toc">
 <ul>
@@ -153,7 +154,7 @@ ModelHealthReport (utils.py)
 </table></div>
 <h2 id="decision-1-a-subtractive-score-instead-of-a-ratio">Decision 1: a subtractive score instead of a ratio<a class="h-anchor" href="#decision-1-a-subtractive-score-instead-of-a-ratio" title="Permanent link">#</a></h2>
 <p>The score lives in two places, <code>ModelHealthReport.export_to_html</code> and the dashboard&rsquo;s overview panel, and both use the same line:</p>
-<div class="hl"><pre><span></span><code><span class="n">health_score</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">100</span> <span class="o">-</span> <span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s1">&#39;critical_issues&#39;</span><span class="p">]</span> <span class="o">*</span> <span class="mi">10</span><span class="p">)</span> <span class="o">-</span> <span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s1">&#39;warnings&#39;</span><span class="p">]</span> <span class="o">*</span> <span class="mi">2</span><span class="p">))</span>
+<div class="hl"><pre><span></span><code><span class="n">health_score</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">100</span> <span class="o">-</span> <span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s1">'critical_issues'</span><span class="p">]</span> <span class="o">*</span> <span class="mi">10</span><span class="p">)</span> <span class="o">-</span> <span class="p">(</span><span class="n">summary</span><span class="p">[</span><span class="s1">'warnings'</span><span class="p">]</span> <span class="o">*</span> <span class="mi">2</span><span class="p">))</span>
 </code></pre></div>
 
 <p>Start at 100. Take off 10 points for each critical finding and 2 for each warning. Stop at 0. The dashboard colours it green at 80 or more, orange at 60 or more, and red below that.</p>
