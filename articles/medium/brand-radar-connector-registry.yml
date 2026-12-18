@@ -1,0 +1,43 @@
+# Medium kit for articles/posts/brand-radar-connector-registry.md
+# Every number here is taken from the article itself.
+cover_title: "Brand radar: one file per source and a connector registry"
+hook:
+  value: "46"
+  label: "App Store reviews over 365 days, up from 0 after switching to the RSS feed"
+
+subtitle: "A pluggable pipeline that collects public mentions from app stores, Reddit and news, and routes Arabic and English text to different sentiment models."
+
+stats_after: "Results"
+stats_title: "The pilot in numbers"
+stats:
+  - value: "14"
+    label: "connector modules, two of them stubs"
+  - value: "120"
+    label: "unit tests pass in under a second in offline mode"
+  - value: "7"
+    label: "topics: 6 business categories plus `other`"
+  - value: "3"
+    label: "retries on network calls, with exponential backoff and jitter"
+
+flow_after: "Architecture"
+flow:
+  title: "A straight line from source to dashboard"
+  subtitle: "A new data source means one new file, and nothing else changes."
+  caption: "The brand radar pipeline"
+  steps:
+    - name: "Collect"
+      detail: "Each connector emits the same RawMention record."
+    - name: "Ingest"
+      detail: "Normalize and dedupe; upserts keyed on source name and external ID."
+    - name: "Detect language"
+      detail: "Arabic, English or Arabizi, by a heuristic."
+    - name: "Score and tag"
+      detail: "Language-specific sentiment, then rule-based topic tags."
+      check: "7 topics"
+    - name: "Show"
+      detail: "A Streamlit dashboard reads the processed mentions table."
+
+table_captions:
+  1: "The sources, how each is collected, and where it stands"
+
+medium_tags: [Data Engineering, NLP, Python, Sentiment Analysis, Machine Learning]
