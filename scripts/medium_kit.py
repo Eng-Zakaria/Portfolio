@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import html
 import re
 import shutil
@@ -102,6 +103,8 @@ def render(page: str, out: Path, width: int, height: int = 2400, crop: bool = Tr
             box = ImageChops.difference(img, bg).getbbox()
             if box:
                 img = img.crop(box)
+        # A 256-color palette looks the same on these flat dark cards at under half the size.
+        img = img.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG)
         img.save(out, optimize=True)
     print(f"  wrote {out.relative_to(ROOT)}  {img.size[0]}x{img.size[1]}")
 
@@ -270,9 +273,12 @@ def insert_after_heading(body_html: str, heading: str | None, block: str) -> str
     if heading:
         for m in re.finditer(r"<h[23][^>]*>(.*?)</h[23]>", body_html, re.S):
             if norm(m.group(1)).startswith(norm(heading)):
-                end = body_html.find("</p>", m.end())
-                if end != -1:
-                    return body_html[: end + 4] + block + body_html[end + 4:]
+                after = body_html[m.end():]
+                if after.lstrip().startswith("<p>"):
+                    end = m.end() + after.find("</p>") + 4
+                else:  # the heading is followed by a table, list or code: go right under it
+                    end = m.end()
+                return body_html[:end] + block + body_html[end:]
         print(f"  ! heading not found, placed after the intro: {heading}")
     first_h = re.search(r"<h2", body_html)
     at = first_h.start() if first_h else len(body_html)
@@ -371,6 +377,16 @@ For Medium's pull-quote style, click the italic quote and press Ctrl+Alt+6 twice
 </body></html>"""
     KIT.mkdir(parents=True, exist_ok=True)
     (KIT / f"{slug}.html").write_text(story, encoding="utf-8")
+    # The same story as data, served from the site so a Medium tab can fetch and paste it.
+    # Subtitle as <h4>: Medium turns a small heading right after the title into the subtitle.
+    paste = (f"<h1>{esc(meta['title'])}</h1>\n<h4>{esc(subtitle)}</h4>\n"
+             f"{figure(f'{img_url}/cover.png', meta['title'])}\n{body_html}\n<hr>\n"
+             f"<p><em>Originally published on <a href=\"{esc(canonical)}\">my portfolio</a>, "
+             f"where the case study and code live.</em></p>\n")
+    (KIT / f"{slug}.json").write_text(json.dumps({
+        "slug": slug, "title": meta["title"], "subtitle": subtitle, "canonical": canonical,
+        "topics": (kit.get("medium_tags") or meta.get("tags") or [])[:5], "html": paste,
+    }, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"  wrote articles/medium/{slug}.html  ({count[0]} tables as images)")
 
 
