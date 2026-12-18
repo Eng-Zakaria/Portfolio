@@ -1,0 +1,43 @@
+# Medium kit for articles/posts/retail-cdc-debezium.md
+# Every number here is taken from the article itself.
+cover_title: "Retail streaming on Kafka and Spark: where CDC comes next"
+hook:
+  value: "15"
+  label: "services in the Docker Compose stack for a local retail streaming path"
+
+subtitle: "A code-level walkthrough of a POS feed through Kafka into Spark and Delta, with Debezium CDC configured as the next piece."
+
+stats_after: "The problem"
+stats_title: "The streaming path in numbers"
+stats:
+  - value: "15"
+    label: "services defined in the Compose file"
+  - value: "10 min"
+    label: "watermark on the Spark stream; later events are dropped"
+  - value: "5 min"
+    label: "window size for the product metrics"
+  - value: "4"
+    label: "steps left to wire in the Debezium connector"
+
+flow_after: "Architecture"
+flow:
+  title: "The live path: simulator to Delta"
+  subtitle: "The CDC branch and the forecast are the parts still to connect."
+  caption: "The implemented streaming path"
+  steps:
+    - name: "POS simulator"
+      detail: "Synthetic transactions for a few stores and products."
+      check: "3 stores, 5 products"
+    - name: "Kafka"
+      detail: "Producer keyed by transaction_id, waiting on every acknowledgement."
+      check: "acks=all, gzip"
+    - name: "Spark"
+      detail: "Structured Streaming with event-time windows and a watermark."
+      check: "10 min watermark, 5 min windows"
+    - name: "Delta"
+      detail: "Product metrics written in append mode, one write per window."
+
+table_captions:
+  1: "Status by area: what exists and what is next"
+
+medium_tags: [Data Engineering, Apache Kafka, Spark, Big Data, Docker]

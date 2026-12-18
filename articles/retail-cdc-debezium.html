@@ -13,7 +13,7 @@
   <meta property="og:description" content="A code-level walkthrough of my retail streaming project: a simulated POS feed through Kafka into Spark and Delta, a configured Debezium connector that is the next piece to wire in, and a forecasting module trained on synthetic data.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://eng-zakaria.github.io/Portfolio/articles/retail-cdc-debezium.html">
-  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/assets/Profile.png">
+  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/articles/images/retail-cdc-debezium/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" type="application/rss+xml" title="Mohammed Zakaria — Articles" href="https://eng-zakaria.github.io/Portfolio/feed.xml">
   <script src="../js/theme-init.js"></script>
@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../css/article.css?v=20261108f">
   <link rel="stylesheet" href="../css/article-code.css?v=20261108f">
   <meta property="article:published_time" content="2026-11-08">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Retail streaming on Kafka and Spark: what is wired, and where CDC comes next", "description": "A code-level walkthrough of my retail streaming project: a simulated POS feed through Kafka into Spark and Delta, a configured Debezium connector that is the next piece to wire in, and a forecasting module trained on synthetic data.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/retail-cdc-debezium.html", "wordCount": 1449, "keywords": "Streaming, CDC, Delta Lake"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Retail streaming on Kafka and Spark: what is wired, and where CDC comes next", "description": "A code-level walkthrough of my retail streaming project: a simulated POS feed through Kafka into Spark and Delta, a configured Debezium connector that is the next piece to wire in, and a forecasting module trained on synthetic data.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/retail-cdc-debezium.html", "wordCount": 1379, "keywords": "Streaming, CDC, Delta Lake", "image": "https://eng-zakaria.github.io/Portfolio/articles/images/retail-cdc-debezium/cover.png"}</script>
   <script defer src="../js/main.js?v=20261108f"></script>
   <script defer src="../js/theme-controls.js"></script>
   <script defer src="../js/article.js?v=20261108f"></script>
@@ -68,6 +68,7 @@
           <span><i class="fa-solid fa-user-pen" aria-hidden="true"></i>Mohammed Zakaria</span>
         </div>
       </header>
+      <figure class="post-cover"><img src="images/retail-cdc-debezium/cover.png" alt="" loading="eager"></figure>
       <div class="post-layout">
         <aside class="post-toc"><details open><summary>On this page</summary><div class="toc">
 <ul>
@@ -113,11 +114,11 @@ serving/routes/ml.py       /api/v1/ml/demand-forecast returns MockDemandForecast
 <h2 id="decision-1-key-pos-events-by-transaction-and-wait-for-all-acks">Decision 1: Key POS events by transaction and wait for all acks<a class="h-anchor" href="#decision-1-key-pos-events-by-transaction-and-wait-for-all-acks" title="Permanent link">#</a></h2>
 <p>The producer favors durability over throughput:</p>
 <div class="hl"><pre><span></span><code><span class="bp">self</span><span class="o">.</span><span class="n">producer_config</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s1">&#39;acks&#39;</span><span class="p">:</span> <span class="s1">&#39;all&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;retries&#39;</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span>
-    <span class="s1">&#39;batch_size&#39;</span><span class="p">:</span> <span class="mi">16384</span><span class="p">,</span>
-    <span class="s1">&#39;linger_ms&#39;</span><span class="p">:</span> <span class="mi">10</span><span class="p">,</span>
-    <span class="s1">&#39;compression_type&#39;</span><span class="p">:</span> <span class="s1">&#39;gzip&#39;</span><span class="p">,</span>
+    <span class="s1">'acks'</span><span class="p">:</span> <span class="s1">'all'</span><span class="p">,</span>
+    <span class="s1">'retries'</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span>
+    <span class="s1">'batch_size'</span><span class="p">:</span> <span class="mi">16384</span><span class="p">,</span>
+    <span class="s1">'linger_ms'</span><span class="p">:</span> <span class="mi">10</span><span class="p">,</span>
+    <span class="s1">'compression_type'</span><span class="p">:</span> <span class="s1">'gzip'</span><span class="p">,</span>
 <span class="p">}</span>
 </code></pre></div>
 
@@ -125,12 +126,12 @@ serving/routes/ml.py       /api/v1/ml/demand-forecast returns MockDemandForecast
 <p><strong>Trade-off.</strong> Waiting on every send means real batching never happens. <code>linger_ms=10</code> has almost nothing to group, because the next record isn&rsquo;t sent until the previous one is acknowledged. At the simulator&rsquo;s default rate (2 transactions per second in <code>main()</code>, 5 in <code>simulate_streaming</code>) that costs nothing. At real till volumes I would use async sends with a delivery callback. Keying by transaction ID also gives up per-store ordering. If I needed ordered per-store aggregates, <code>store_id</code> would be the better key.</p>
 <h2 id="decision-2-event-time-windows-with-a-watermark-delta-only-for-append-safe-output">Decision 2: Event-time windows with a watermark, Delta only for append-safe output<a class="h-anchor" href="#decision-2-event-time-windows-with-a-watermark-delta-only-for-append-safe-output" title="Permanent link">#</a></h2>
 <p>Spark parses the JSON against an explicit schema. It turns <code>transaction_date</code> into an event timestamp, sets a 10-minute watermark and aggregates over 5-minute windows:</p>
-<div class="hl"><pre><span></span><code><span class="n">parsed_df</span> <span class="o">=</span> <span class="n">parsed_df</span><span class="o">.</span><span class="n">withWatermark</span><span class="p">(</span><span class="s2">&quot;transaction_timestamp&quot;</span><span class="p">,</span> <span class="s2">&quot;10 minutes&quot;</span><span class="p">)</span>
+<div class="hl"><pre><span></span><code><span class="n">parsed_df</span> <span class="o">=</span> <span class="n">parsed_df</span><span class="o">.</span><span class="n">withWatermark</span><span class="p">(</span><span class="s2">"transaction_timestamp"</span><span class="p">,</span> <span class="s2">"10 minutes"</span><span class="p">)</span>
 <span class="n">product_metrics</span> <span class="o">=</span> <span class="p">(</span>
-    <span class="n">parsed_df</span><span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">&quot;item&quot;</span><span class="p">,</span> <span class="n">explode</span><span class="p">(</span><span class="n">col</span><span class="p">(</span><span class="s2">&quot;items&quot;</span><span class="p">)))</span>
-    <span class="o">.</span><span class="n">groupBy</span><span class="p">(</span><span class="n">window</span><span class="p">(</span><span class="n">col</span><span class="p">(</span><span class="s2">&quot;transaction_timestamp&quot;</span><span class="p">),</span> <span class="s2">&quot;5 minutes&quot;</span><span class="p">),</span>
-             <span class="n">col</span><span class="p">(</span><span class="s2">&quot;item.product_id&quot;</span><span class="p">),</span> <span class="n">col</span><span class="p">(</span><span class="s2">&quot;store_id&quot;</span><span class="p">))</span>
-    <span class="o">.</span><span class="n">agg</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="s2">&quot;item.quantity&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">&quot;total_quantity_sold&quot;</span><span class="p">),</span> <span class="o">...</span><span class="p">)</span>
+    <span class="n">parsed_df</span><span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"item"</span><span class="p">,</span> <span class="n">explode</span><span class="p">(</span><span class="n">col</span><span class="p">(</span><span class="s2">"items"</span><span class="p">)))</span>
+    <span class="o">.</span><span class="n">groupBy</span><span class="p">(</span><span class="n">window</span><span class="p">(</span><span class="n">col</span><span class="p">(</span><span class="s2">"transaction_timestamp"</span><span class="p">),</span> <span class="s2">"5 minutes"</span><span class="p">),</span>
+             <span class="n">col</span><span class="p">(</span><span class="s2">"item.product_id"</span><span class="p">),</span> <span class="n">col</span><span class="p">(</span><span class="s2">"store_id"</span><span class="p">))</span>
+    <span class="o">.</span><span class="n">agg</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="s2">"item.quantity"</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">"total_quantity_sold"</span><span class="p">),</span> <span class="o">...</span><span class="p">)</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -142,15 +143,15 @@ serving/routes/ml.py       /api/v1/ml/demand-forecast returns MockDemandForecast
 </div>
 <h2 id="decision-3-debezium-with-pgoutput-and-topic-names-shortened-to-the-table">Decision 3: Debezium with pgoutput and topic names shortened to the table<a class="h-anchor" href="#decision-3-debezium-with-pgoutput-and-topic-names-shortened-to-the-table" title="Permanent link">#</a></h2>
 <p>For the inventory and order tables, I wrote a Debezium Postgres connector config instead of polling:</p>
-<div class="hl"><pre><span></span><code><span class="nt">&quot;connector.class&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;io.debezium.connector.postgresql.PostgresConnector&quot;</span><span class="p">,</span>
-<span class="nt">&quot;plugin.name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;pgoutput&quot;</span><span class="p">,</span>
-<span class="nt">&quot;table.include.list&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;raw.transactions,raw.transaction_items,raw.inventory,raw.customers,raw.products&quot;</span><span class="p">,</span>
-<span class="nt">&quot;transforms.route.type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;org.apache.kafka.connect.transforms.RegexRouter&quot;</span><span class="p">,</span>
-<span class="nt">&quot;transforms.route.regex&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;([^.]+)\\.([^.]+)\\.([^.]+)&quot;</span><span class="p">,</span>
-<span class="nt">&quot;transforms.route.replacement&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;$3&quot;</span><span class="p">,</span>
-<span class="nt">&quot;snapshot.mode&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;initial&quot;</span><span class="p">,</span>
-<span class="nt">&quot;slot.name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;debezium_slot&quot;</span><span class="p">,</span>
-<span class="nt">&quot;publication.autocreate.mode&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;filtered&quot;</span>
+<div class="hl"><pre><span></span><code><span class="nt">"connector.class"</span><span class="p">:</span><span class="w"> </span><span class="s2">"io.debezium.connector.postgresql.PostgresConnector"</span><span class="p">,</span>
+<span class="nt">"plugin.name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pgoutput"</span><span class="p">,</span>
+<span class="nt">"table.include.list"</span><span class="p">:</span><span class="w"> </span><span class="s2">"raw.transactions,raw.transaction_items,raw.inventory,raw.customers,raw.products"</span><span class="p">,</span>
+<span class="nt">"transforms.route.type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"org.apache.kafka.connect.transforms.RegexRouter"</span><span class="p">,</span>
+<span class="nt">"transforms.route.regex"</span><span class="p">:</span><span class="w"> </span><span class="s2">"([^.]+)\\.([^.]+)\\.([^.]+)"</span><span class="p">,</span>
+<span class="nt">"transforms.route.replacement"</span><span class="p">:</span><span class="w"> </span><span class="s2">"$3"</span><span class="p">,</span>
+<span class="nt">"snapshot.mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"initial"</span><span class="p">,</span>
+<span class="nt">"slot.name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"debezium_slot"</span><span class="p">,</span>
+<span class="nt">"publication.autocreate.mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"filtered"</span>
 </code></pre></div>
 
 <p><code>pgoutput</code> is the logical decoding plugin built into Postgres, so I don&rsquo;t need an extra extension in the database image. <code>snapshot.mode: initial</code> copies the existing rows before streaming changes. The RegexRouter drops the <code>server.schema.</code> prefix, so changes to <code>raw.inventory</code> land on a topic named <code>inventory</code>. <code>column.include.list</code> keeps only the columns downstream jobs need, such as quantity, price and <code>quantity_on_hand</code>. Value converters have schemas disabled, so messages are plain JSON.</p>

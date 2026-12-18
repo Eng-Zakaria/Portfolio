@@ -3,6 +3,7 @@ title: "Retail streaming on Kafka and Spark: what is wired, and where CDC comes 
 date: 2026-11-08
 summary: "A code-level walkthrough of my retail streaming project: a simulated POS feed through Kafka into Spark and Delta, a configured Debezium connector that is the next piece to wire in, and a forecasting module trained on synthetic data."
 tags: [Streaming, CDC, Delta Lake]
+cover: images/retail-cdc-debezium/cover.png
 draft: false
 ---
 
