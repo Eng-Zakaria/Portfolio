@@ -13,7 +13,7 @@
   <meta property="og:description" content="Portfolio CDK stack (API Gateway, 6 Lambdas, DynamoDB, S3, CloudFront), pre-deploy. What the stack defines, the design choices behind it, and the steps before the first deploy.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://eng-zakaria.github.io/Portfolio/articles/aws-serverless-blueprint.html">
-  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/assets/Profile.png">
+  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/articles/images/aws-serverless-blueprint/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" type="application/rss+xml" title="Mohammed Zakaria — Articles" href="https://eng-zakaria.github.io/Portfolio/feed.xml">
   <script src="../js/theme-init.js"></script>
@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../css/article.css?v=20261108f">
   <link rel="stylesheet" href="../css/article-code.css?v=20261108f">
   <meta property="article:published_time" content="2026-11-08">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "A serverless task API in AWS CDK: design before the first deploy", "description": "Portfolio CDK stack (API Gateway, 6 Lambdas, DynamoDB, S3, CloudFront), pre-deploy. What the stack defines, the design choices behind it, and the steps before the first deploy.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/aws-serverless-blueprint.html", "wordCount": 1021, "keywords": "AWS, Serverless, Infrastructure as Code"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "A serverless task API in AWS CDK: design before the first deploy", "description": "Portfolio CDK stack (API Gateway, 6 Lambdas, DynamoDB, S3, CloudFront), pre-deploy. What the stack defines, the design choices behind it, and the steps before the first deploy.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/aws-serverless-blueprint.html", "wordCount": 1013, "keywords": "AWS, Serverless, Infrastructure as Code", "image": "https://eng-zakaria.github.io/Portfolio/articles/images/aws-serverless-blueprint/cover.png"}</script>
   <script defer src="../js/main.js?v=20261108f"></script>
   <script defer src="../js/theme-controls.js"></script>
   <script defer src="../js/article.js?v=20261108f"></script>
@@ -68,6 +68,7 @@
           <span><i class="fa-solid fa-user-pen" aria-hidden="true"></i>Mohammed Zakaria</span>
         </div>
       </header>
+      <figure class="post-cover"><img src="images/aws-serverless-blueprint/cover.png" alt="" loading="eager"></figure>
       <div class="post-layout">
         <aside class="post-toc"><details open><summary>On this page</summary><div class="toc">
 <ul>
@@ -96,7 +97,7 @@
    |                         \
    | static assets            \ REST calls (userId from localStorage)
    v                           v
- CloudFront ──&gt; S3 frontend    API Gateway REST API, stage &quot;prod&quot;
+ CloudFront ──&gt; S3 frontend    API Gateway REST API, stage "prod"
  bucket (SSE-S3)               /tasks          POST -&gt; createTask
                                /tasks          GET  -&gt; listTasks
                                /tasks/{taskId} GET  -&gt; getTask
@@ -105,7 +106,7 @@
                                /upload         POST -&gt; uploadFile
                                      |                    |
                                      v                    v
-                       DynamoDB &quot;TaskManager-Tasks&quot;   presigned PUT URL
+                       DynamoDB "TaskManager-Tasks"   presigned PUT URL
                        PK taskId, SK userId           -&gt; S3 uploads bucket
                        GSI StatusIndex (status,       (versioned, SSE-S3)
                        createdAt), on-demand, PITR
@@ -182,8 +183,8 @@
 <p>That key order is the first thing I&rsquo;d change. <code>listTasks</code>, when no status filter is given, does this:</p>
 <div class="hl"><pre><span></span><code><span class="ow">new</span><span class="w"> </span><span class="nx">QueryCommand</span><span class="p">({</span>
 <span class="w">  </span><span class="nx">TableName</span><span class="o">:</span><span class="w"> </span><span class="nx">TABLE_NAME</span><span class="p">,</span>
-<span class="w">  </span><span class="nx">KeyConditionExpression</span><span class="o">:</span><span class="w"> </span><span class="s1">&#39;userId = :userId&#39;</span><span class="p">,</span>
-<span class="w">  </span><span class="nx">ExpressionAttributeValues</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s1">&#39;:userId&#39;</span><span class="o">:</span><span class="w"> </span><span class="nx">userId</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">KeyConditionExpression</span><span class="o">:</span><span class="w"> </span><span class="s1">'userId = :userId'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">ExpressionAttributeValues</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s1">':userId'</span><span class="o">:</span><span class="w"> </span><span class="nx">userId</span><span class="w"> </span><span class="p">},</span>
 <span class="w">  </span><span class="nx">Limit</span><span class="o">:</span><span class="w"> </span><span class="nx">limit</span><span class="p">,</span>
 <span class="p">})</span>
 </code></pre></div>

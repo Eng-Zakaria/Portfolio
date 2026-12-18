@@ -1,0 +1,41 @@
+# Medium kit for articles/posts/aws-serverless-blueprint.md
+# Every number here is taken from the article itself.
+cover_title: "A serverless task API in AWS CDK: design before the first deploy"
+hook:
+  value: "6"
+  label: "Lambda functions behind API Gateway, one per route, declared in CDK"
+
+subtitle: "A serverless task manager defined in AWS CDK: the design choices, a DynamoDB key mistake I would fix, and the steps before a first deploy."
+
+stats_after: "Architecture"
+stats_title: "What the stack defines"
+stats:
+  - value: "6"
+    label: "Lambda functions, one per API route"
+  - value: "6"
+    label: "API Gateway methods on 3 resources"
+  - value: "2"
+    label: "S3 buckets: uploads and frontend"
+  - value: "1"
+    label: "DynamoDB table, plus 1 global secondary index"
+
+flow_after: "Uploads through presigned URLs"
+flow:
+  title: "Uploads that never touch the Lambda"
+  subtitle: "File bytes stay out of API Gateway and Lambda."
+  caption: "How a file upload works in the stack"
+  steps:
+    - name: "Request"
+      detail: "The client POSTs to /upload with the file name and type."
+    - name: "Check"
+      detail: "uploadFile checks the MIME type against a short allowlist and builds a key."
+    - name: "Sign"
+      detail: "It returns a presigned S3 PUT URL."
+      check: "valid for an hour"
+    - name: "Upload"
+      detail: "The client sends the file straight to the S3 uploads bucket."
+
+table_captions:
+  1: "Resources defined in task-manager-stack.ts"
+
+medium_tags: [AWS, Serverless, Infrastructure As Code, Cloud Computing, DynamoDB]
