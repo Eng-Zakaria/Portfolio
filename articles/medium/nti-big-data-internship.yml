@@ -1,0 +1,40 @@
+cover_title: "The NTI Big Data internship and HCIP certification: what I would tell the next intern"
+hook:
+  value: "4"
+  label: "months as a Big Data Engineering Intern at NTI, April to July 2026"
+subtitle: "What a broad Big Data programme and the Huawei HCIP certification are good for, and where you have to go deeper yourself."
+
+stats_after: "What the internship covered"
+stats_title: "The internship in numbers"
+stats:
+  - value: "4"
+    label: "months as a Big Data Engineering Intern, April to July 2026"
+  - value: "10 s"
+    label: "polling interval of the capstone flight radar"
+  - value: "2"
+    label: "Structured Streaming queries reading one Kafka topic in the capstone"
+  - value: "5"
+    label: "portfolio pipelines where I reuse the Spark patterns"
+
+flow_after: "The capstone: a live flight radar"
+flow:
+  title: "The capstone: a live flight radar"
+  subtitle: "Real aircraft positions over Cairo, through most of the stack."
+  caption: "The flight radar pipeline"
+  steps:
+    - name: "Poll"
+      detail: "A Python poller reads aircraft positions from the adsb.lol API."
+      check: "every 10 s"
+    - name: "Ingest"
+      detail: "A Flume agent lands the records in a Kafka topic."
+    - name: "Archive"
+      detail: "A second Flume agent writes HDFS, partitioned by day and hour."
+    - name: "Stream"
+      detail: "Spark Structured Streaming reads the same topic."
+    - name: "Show"
+      detail: "InfluxDB stores the points and Grafana draws the map."
+
+table_captions:
+  1: "The timeline: internship, capstone and certifications"
+
+medium_tags: [Big Data, Data Engineering, Career Advice, Apache Kafka, Spark]

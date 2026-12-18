@@ -3,6 +3,7 @@ title: "The NTI Big Data internship and HCIP certification: what I would tell th
 date: 2026-11-09
 summary: "A reflection on my four months as a Big Data Engineering Intern at NTI and the Huawei HCIP Big Data certification: what the breadth of the stack is good for, how my capstone, a live flight radar, pulled it together, and where you have to go deeper yourself."
 tags: [Career, Big Data, Certification]
+cover: images/nti-big-data-internship/cover.png
 draft: false
 ---
 
