@@ -3,6 +3,7 @@ title: "Spark and Hadoop in practice: what NTI taught and where I used it"
 date: 2026-11-08
 summary: "How I use Spark, Hadoop, Hive and Flink, with examples from my NTI Big Data internship and a set of portfolio pipelines. The patterns I reuse, the lessons from my own code, and when I would pick a smaller tool."
 tags: [Spark, Hadoop, Big Data]
+cover: images/spark-hadoop-in-practice/cover.png
 draft: false
 ---
 

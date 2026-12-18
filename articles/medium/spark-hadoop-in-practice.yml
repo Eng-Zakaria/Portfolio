@@ -1,0 +1,23 @@
+cover_title: "Spark and Hadoop in practice: what NTI taught and where I used it"
+hook:
+  value: "~1,000"
+  label: "rows per run at most: the Spark jobs here run on one machine"
+subtitle: "The Spark patterns I reuse, the mistakes I found in my own pipelines, and when I would pick DuckDB, Flink or plain pandas instead."
+
+stats_after: "Where this skill comes from"
+stats_title: "The portfolio pipelines in numbers"
+stats:
+  - value: "5"
+    label: "portfolio projects compared: Spark, Flink and Beam pipelines"
+  - value: "~1,000"
+    label: "posts per run in the Reddit PySpark batch job"
+  - value: "300"
+    label: "aircraft per 10 s poll, the cap on the flight radar stream"
+  - value: "10 min"
+    label: "watermark on the retail stream, with 5-minute windows"
+
+table_captions:
+  1: "Five portfolio projects: engine, status and scale"
+  2: "Which tool I would reach for in each situation"
+
+medium_tags: [Spark, Big Data, Data Engineering, Hadoop, Python]
