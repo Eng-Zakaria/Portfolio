@@ -1,0 +1,41 @@
+# Medium kit for articles/posts/bim-automation-for-data-people.md
+# Every number here is taken from the article itself.
+cover_title: "BIM automation for data people: pyRevit, Revit API, Dynamo"
+hook:
+  value: "54"
+  label: "tests, all passing on a machine with no Revit installed"
+
+subtitle: "How a data engineer treats a Revit model like a database: collectors as queries, parameters as columns, validation as data quality."
+
+stats_after: "Pattern 1: turn elements into plain dicts at the boundary"
+stats_title: "From the portfolio tools"
+stats:
+  - value: "54"
+    label: "tests in 12 files, run in CI with no Revit"
+  - value: "9"
+    label: "Revit models built from JSON specs"
+  - value: "39.0"
+    label: "COBie score of the seeded workbook, with 34 blocking issues; the clean one scores 100.0"
+  - value: "0.49 s"
+    label: "to extract an IFC model of 32 spaces and 5 elements"
+
+flow_after: "A Revit model is a database"
+flow:
+  title: "Most BIM automation is ETL"
+  subtitle: "The same steps a data engineer already knows."
+  caption: "The shape of a BIM automation script"
+  steps:
+    - name: "Query"
+      detail: "A FilteredElementCollector selects the elements, like SELECT ... WHERE."
+    - name: "Convert"
+      detail: "Each element becomes a plain dict at the boundary; every field is read defensively."
+      check: "54 tests pass with no Revit"
+    - name: "Check"
+      detail: "Validation rules run on the dicts, the same as data quality rules."
+    - name: "Write back"
+      detail: "One Transaction per element inside a TransactionGroup; failures are logged."
+
+table_captions:
+  1: "Revit concepts and their data engineering equivalents"
+
+medium_tags: [Python, Data Engineering, Automation, Data Quality, Software Engineering]

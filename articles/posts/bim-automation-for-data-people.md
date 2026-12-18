@@ -3,6 +3,7 @@ title: "BIM automation for data people: pyRevit, Revit API, Dynamo"
 date: 2026-11-08
 summary: "How I treat a Revit model like a database: collectors as queries, parameters as columns, validation as data quality. Patterns and mistakes from two pyRevit portfolio tools, a C# add-in, a Dynamo graph and the IFC/COBie work in my estates lakehouse."
 tags: [BIM, Python, Automation]
+cover: images/bim-automation-for-data-people/cover.png
 draft: false
 ---
 

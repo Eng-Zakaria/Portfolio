@@ -13,7 +13,7 @@
   <meta property="og:description" content="How I treat a Revit model like a database: collectors as queries, parameters as columns, validation as data quality. Patterns and mistakes from two pyRevit portfolio tools, a C# add-in, a Dynamo graph and the IFC/COBie work in my estates lakehouse.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://eng-zakaria.github.io/Portfolio/articles/bim-automation-for-data-people.html">
-  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/assets/Profile.png">
+  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/articles/images/bim-automation-for-data-people/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" type="application/rss+xml" title="Mohammed Zakaria — Articles" href="https://eng-zakaria.github.io/Portfolio/feed.xml">
   <script src="../js/theme-init.js"></script>
@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../css/article.css?v=20261108f">
   <link rel="stylesheet" href="../css/article-code.css?v=20261108f">
   <meta property="article:published_time" content="2026-11-08">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "BIM automation for data people: pyRevit, Revit API, Dynamo", "description": "How I treat a Revit model like a database: collectors as queries, parameters as columns, validation as data quality. Patterns and mistakes from two pyRevit portfolio tools, a C# add-in, a Dynamo graph and the IFC/COBie work in my estates lakehouse.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/bim-automation-for-data-people.html", "wordCount": 1944, "keywords": "BIM, Python, Automation"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "BIM automation for data people: pyRevit, Revit API, Dynamo", "description": "How I treat a Revit model like a database: collectors as queries, parameters as columns, validation as data quality. Patterns and mistakes from two pyRevit portfolio tools, a C# add-in, a Dynamo graph and the IFC/COBie work in my estates lakehouse.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/bim-automation-for-data-people.html", "wordCount": 1890, "keywords": "BIM, Python, Automation", "image": "https://eng-zakaria.github.io/Portfolio/articles/images/bim-automation-for-data-people/cover.png"}</script>
   <script defer src="../js/main.js?v=20261108f"></script>
   <script defer src="../js/theme-controls.js"></script>
   <script defer src="../js/article.js?v=20261108f"></script>
@@ -68,6 +68,7 @@
           <span><i class="fa-solid fa-user-pen" aria-hidden="true"></i>Mohammed Zakaria</span>
         </div>
       </header>
+      <figure class="post-cover"><img src="images/bim-automation-for-data-people/cover.png" alt="" loading="eager"></figure>
       <div class="post-layout">
         <aside class="post-toc"><details open><summary>On this page</summary><div class="toc">
 <ul>
@@ -146,16 +147,16 @@ ifcopenshell     no                  fast            me (CPython)
 <h2 id="pattern-1-turn-elements-into-plain-dicts-at-the-boundary">Pattern 1: turn elements into plain dicts at the boundary<a class="h-anchor" href="#pattern-1-turn-elements-into-plain-dicts-at-the-boundary" title="Permanent link">#</a></h2>
 <p>The most useful decision I made was to keep Revit objects out of my rules. In the interiors toolkit, one function converts an element into the plain dict that the audit and BOQ modules use. Every field is read defensively:</p>
 <div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">element_to_dict</span><span class="p">(</span><span class="n">element</span><span class="p">,</span> <span class="n">doc</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Convert a Revit element to the plain dict used by audit/BOQ core.</span>
+<span class="w">    </span><span class="sd">"""Convert a Revit element to the plain dict used by audit/BOQ core.</span>
 
 <span class="sd">    Every field is wrapped in try/except: one corrupt element must never</span>
 <span class="sd">    break a batch of thousands. ...</span>
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="n">d</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">&quot;category&quot;</span><span class="p">:</span> <span class="s2">&quot;Unknown&quot;</span><span class="p">,</span> <span class="s2">&quot;family&quot;</span><span class="p">:</span> <span class="s2">&quot;?&quot;</span><span class="p">,</span> <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;?&quot;</span><span class="p">,</span>
-         <span class="s2">&quot;level&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="s2">&quot;room&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="s2">&quot;host_id&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">&quot;params&quot;</span><span class="p">:</span> <span class="p">{},</span>
-         <span class="s2">&quot;point&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">&quot;workset&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">}</span>
+<span class="sd">    """</span>
+    <span class="n">d</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"category"</span><span class="p">:</span> <span class="s2">"Unknown"</span><span class="p">,</span> <span class="s2">"family"</span><span class="p">:</span> <span class="s2">"?"</span><span class="p">,</span> <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"?"</span><span class="p">,</span>
+         <span class="s2">"level"</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">"room"</span><span class="p">:</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">"host_id"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"params"</span><span class="p">:</span> <span class="p">{},</span>
+         <span class="s2">"point"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"workset"</span><span class="p">:</span> <span class="s2">""</span><span class="p">}</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="n">d</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">eid_value</span><span class="p">(</span><span class="n">element</span><span class="o">.</span><span class="n">Id</span><span class="p">)</span>
+        <span class="n">d</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span> <span class="o">=</span> <span class="n">eid_value</span><span class="p">(</span><span class="n">element</span><span class="o">.</span><span class="n">Id</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
         <span class="k">pass</span>
 </code></pre></div>
@@ -172,15 +173,15 @@ ifcopenshell     no                  fast            me (CPython)
 <li><strong>A single score hides scale.</strong> The auditor&rsquo;s <code>100 - 10×critical - 2×warnings</code> hits zero after ten missing Fire Ratings, whatever the model size. A ratio of findings per checked element is the fix.</li>
 </ul>
 <p>IFC fits the same mould. The estates IFC extractor writes property sets as a long table, one row per element, property set and property:</p>
-<div class="hl"><pre><span></span><code><span class="k">for</span> <span class="n">rel</span> <span class="ow">in</span> <span class="n">f</span><span class="o">.</span><span class="n">by_type</span><span class="p">(</span><span class="s2">&quot;IfcRelDefinesByProperties&quot;</span><span class="p">):</span>
+<div class="hl"><pre><span></span><code><span class="k">for</span> <span class="n">rel</span> <span class="ow">in</span> <span class="n">f</span><span class="o">.</span><span class="n">by_type</span><span class="p">(</span><span class="s2">"IfcRelDefinesByProperties"</span><span class="p">):</span>
     <span class="n">defn</span> <span class="o">=</span> <span class="n">rel</span><span class="o">.</span><span class="n">RelatingPropertyDefinition</span>
-    <span class="k">if</span> <span class="n">defn</span> <span class="ow">and</span> <span class="n">defn</span><span class="o">.</span><span class="n">is_a</span><span class="p">(</span><span class="s2">&quot;IfcPropertySet&quot;</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">defn</span> <span class="ow">and</span> <span class="n">defn</span><span class="o">.</span><span class="n">is_a</span><span class="p">(</span><span class="s2">"IfcPropertySet"</span><span class="p">):</span>
         <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">defn</span><span class="o">.</span><span class="n">HasProperties</span> <span class="ow">or</span> <span class="p">[]:</span>
             <span class="o">...</span>
             <span class="k">for</span> <span class="n">rel_obj</span> <span class="ow">in</span> <span class="n">rel</span><span class="o">.</span><span class="n">RelatedObjects</span> <span class="ow">or</span> <span class="p">[]:</span>
-                <span class="n">prop_rows</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">&quot;global_id&quot;</span><span class="p">:</span> <span class="n">rel_obj</span><span class="o">.</span><span class="n">GlobalId</span><span class="p">,</span>
-                                  <span class="s2">&quot;pset&quot;</span><span class="p">:</span> <span class="n">defn</span><span class="o">.</span><span class="n">Name</span><span class="p">,</span> <span class="s2">&quot;property&quot;</span><span class="p">:</span> <span class="n">p</span><span class="o">.</span><span class="n">Name</span><span class="p">,</span>
-                                  <span class="s2">&quot;value&quot;</span><span class="p">:</span> <span class="n">val</span><span class="p">,</span> <span class="s2">&quot;unit&quot;</span><span class="p">:</span> <span class="kc">None</span><span class="p">})</span>
+                <span class="n">prop_rows</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"global_id"</span><span class="p">:</span> <span class="n">rel_obj</span><span class="o">.</span><span class="n">GlobalId</span><span class="p">,</span>
+                                  <span class="s2">"pset"</span><span class="p">:</span> <span class="n">defn</span><span class="o">.</span><span class="n">Name</span><span class="p">,</span> <span class="s2">"property"</span><span class="p">:</span> <span class="n">p</span><span class="o">.</span><span class="n">Name</span><span class="p">,</span>
+                                  <span class="s2">"value"</span><span class="p">:</span> <span class="n">val</span><span class="p">,</span> <span class="s2">"unit"</span><span class="p">:</span> <span class="kc">None</span><span class="p">})</span>
 </code></pre></div>
 
 <p>That&rsquo;s an entity-attribute-value table, and anyone who has pivoted one in SQL knows what to do next. Against a synthetic model with planted defects, the QA report found every one, and the extract of 32 spaces and 5 elements took 0.49 s.</p>
