@@ -3,6 +3,7 @@ title: "GCP, AWS, Azure, Huawei: what multi-cloud means day to day"
 date: 2026-11-08
 summary: "Multi-cloud in practice is less about picking a provider and more about credentials, network paths, clocks and failure domains. A nightly job that reads from Google Cloud Storage and writes to MySQL on AWS, an assistant deployed with Docker Compose on Huawei Cloud, and the infrastructure code I write for AWS and Azure."
 tags: [Cloud, AWS, GCP]
+cover: images/two-clouds-one-job/cover.png
 draft: false
 ---
 

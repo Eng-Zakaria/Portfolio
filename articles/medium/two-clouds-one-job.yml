@@ -1,0 +1,38 @@
+cover_title: "GCP, AWS, Azure, Huawei: what multi-cloud means day to day"
+hook:
+  value: "5,000"
+  label: "rows per batch, upserted nightly into MySQL on AWS from data read on GCP"
+subtitle: "Multi-cloud in practice is credentials, network paths, clocks and failure domains. What a nightly GCP-to-AWS job taught me."
+
+stats_after: "What I use each cloud for"
+stats_title: "Multi-cloud in this work"
+stats:
+  - value: "4"
+    label: "clouds in the work below: GCP, AWS, Azure and Huawei Cloud"
+  - value: "00:00"
+    label: "Cairo time, when the nightly recommender job starts"
+  - value: "5,000"
+    label: "rows per batch upserted into MySQL on AWS RDS"
+  - value: "3"
+    label: "portfolio builds for AWS and Azure, next to the production work"
+
+flow_after: "Two clouds, one nightly job"
+flow:
+  title: "One nightly job, two clouds"
+  subtitle: "Two credential stories, two failure domains, two clocks."
+  caption: "The nightly recommender across GCP and AWS"
+  steps:
+    - name: "Read"
+      detail: "At 00:00 Cairo time, pull the last day of event exports from GCS."
+    - name: "Build"
+      detail: "Compute item-to-item similarity and each user's picks."
+    - name: "Tunnel"
+      detail: "RDS is not reachable directly, so open an SSH tunnel via EC2."
+    - name: "Upsert"
+      detail: "Write picks into MySQL on AWS RDS."
+      check: "batches of 5,000 rows"
+
+table_captions:
+  1: "What runs on each cloud in this work, and its status"
+
+medium_tags: [AWS, Cloud Computing, Data Engineering, Python, Azure]

@@ -13,7 +13,7 @@
   <meta property="og:description" content="Multi-cloud in practice is less about picking a provider and more about credentials, network paths, clocks and failure domains. A nightly job that reads from Google Cloud Storage and writes to MySQL on AWS, an assistant deployed with Docker Compose on Huawei Cloud, and the infrastructure code I write for AWS and Azure.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://eng-zakaria.github.io/Portfolio/articles/two-clouds-one-job.html">
-  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/assets/Profile.png">
+  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/articles/images/two-clouds-one-job/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" type="application/rss+xml" title="Mohammed Zakaria — Articles" href="https://eng-zakaria.github.io/Portfolio/feed.xml">
   <script src="../js/theme-init.js"></script>
@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../css/article.css?v=20261108f">
   <link rel="stylesheet" href="../css/article-code.css?v=20261108f">
   <meta property="article:published_time" content="2026-11-08">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "GCP, AWS, Azure, Huawei: what multi-cloud means day to day", "description": "Multi-cloud in practice is less about picking a provider and more about credentials, network paths, clocks and failure domains. A nightly job that reads from Google Cloud Storage and writes to MySQL on AWS, an assistant deployed with Docker Compose on Huawei Cloud, and the infrastructure code I write for AWS and Azure.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/two-clouds-one-job.html", "wordCount": 1289, "keywords": "Cloud, AWS, GCP"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "GCP, AWS, Azure, Huawei: what multi-cloud means day to day", "description": "Multi-cloud in practice is less about picking a provider and more about credentials, network paths, clocks and failure domains. A nightly job that reads from Google Cloud Storage and writes to MySQL on AWS, an assistant deployed with Docker Compose on Huawei Cloud, and the infrastructure code I write for AWS and Azure.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/two-clouds-one-job.html", "wordCount": 1279, "keywords": "Cloud, AWS, GCP", "image": "https://eng-zakaria.github.io/Portfolio/articles/images/two-clouds-one-job/cover.png"}</script>
   <script defer src="../js/main.js?v=20261108f"></script>
   <script defer src="../js/theme-controls.js"></script>
   <script defer src="../js/article.js?v=20261108f"></script>
@@ -68,6 +68,7 @@
           <span><i class="fa-solid fa-user-pen" aria-hidden="true"></i>Mohammed Zakaria</span>
         </div>
       </header>
+      <figure class="post-cover"><img src="images/two-clouds-one-job/cover.png" alt="" loading="eager"></figure>
       <div class="post-layout">
         <aside class="post-toc"><details open><summary>On this page</summary><div class="toc">
 <ul>
@@ -131,7 +132,7 @@
 <h2 id="two-clouds-one-nightly-job">Two clouds, one nightly job<a class="h-anchor" href="#two-clouds-one-nightly-job" title="Permanent link">#</a></h2>
 <p>The recommender is the clearest example of two clouds in one job (<a href="../articles/fail-open-nightly-recommender.html">full write-up</a>). At 00:00 Cairo time it pulls the last day of event exports from a GCS bucket, builds item-to-item similarity, and upserts each user&rsquo;s picks into MySQL on AWS RDS in batches of 5,000 rows.</p>
 <p>The GCS side authenticates with a service account whose JSON lives in an environment variable, not a key file on disk:</p>
-<div class="hl"><pre><span></span><code><span class="n">sa_info</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;GCP_SA_JSON&quot;</span><span class="p">])</span>
+<div class="hl"><pre><span></span><code><span class="n">sa_info</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"GCP_SA_JSON"</span><span class="p">])</span>
 <span class="n">creds</span> <span class="o">=</span> <span class="n">service_account</span><span class="o">.</span><span class="n">Credentials</span><span class="o">.</span><span class="n">from_service_account_info</span><span class="p">(</span><span class="n">sa_info</span><span class="p">)</span>
 <span class="n">client</span> <span class="o">=</span> <span class="n">storage</span><span class="o">.</span><span class="n">Client</span><span class="p">(</span><span class="n">credentials</span><span class="o">=</span><span class="n">creds</span><span class="p">,</span> <span class="n">project</span><span class="o">=</span><span class="n">creds</span><span class="o">.</span><span class="n">project_id</span><span class="p">)</span>
 <span class="n">cutoff</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span> <span class="o">-</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="n">days</span><span class="p">)</span>
@@ -143,9 +144,9 @@
     <span class="n">ssh_username</span><span class="o">=</span><span class="n">EC2_USER</span><span class="p">,</span>
     <span class="n">ssh_pkey</span><span class="o">=</span><span class="n">EC2_KEY_PATH</span><span class="p">,</span>
     <span class="n">remote_bind_address</span><span class="o">=</span><span class="p">(</span><span class="n">RDS_HOST</span><span class="p">,</span> <span class="n">RDS_PORT</span><span class="p">),</span>
-    <span class="n">local_bind_address</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;127.0.0.1&quot;</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span>   <span class="c1"># pick a free local port</span>
+    <span class="n">local_bind_address</span><span class="o">=</span><span class="p">(</span><span class="s2">"127.0.0.1"</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span>   <span class="c1"># pick a free local port</span>
 <span class="p">)</span> <span class="k">as</span> <span class="n">tunnel</span><span class="p">:</span>
-    <span class="n">conn</span> <span class="o">=</span> <span class="n">pymysql</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s2">&quot;127.0.0.1&quot;</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="n">tunnel</span><span class="o">.</span><span class="n">local_bind_port</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span>
+    <span class="n">conn</span> <span class="o">=</span> <span class="n">pymysql</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s2">"127.0.0.1"</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="n">tunnel</span><span class="o">.</span><span class="n">local_bind_port</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span>
 </code></pre></div>
 
 <p>Before opening anything, <code>validate_db_env()</code> checks that every host, user and key path is set and that the key file exists. It is a small check with a big payoff: a missing variable fails in the first second with its name, not later as a timeout from the wrong cloud.</p>
@@ -169,8 +170,8 @@
     <span class="n">s</span> <span class="o">=</span> <span class="n">s</span> <span class="ow">or</span> <span class="n">Settings</span><span class="o">.</span><span class="n">from_env</span><span class="p">()</span>
     <span class="k">if</span> <span class="n">s</span><span class="o">.</span><span class="n">is_local</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">BlobServiceClient</span><span class="o">.</span><span class="n">from_connection_string</span><span class="p">(</span><span class="n">blob_connection_string</span><span class="p">(</span><span class="n">s</span><span class="p">))</span>
-    <span class="n">s</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">&quot;storage_account&quot;</span><span class="p">)</span>
-    <span class="n">url</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;https://</span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">storage_account</span><span class="si">}</span><span class="s2">.blob.core.windows.net&quot;</span>
+    <span class="n">s</span><span class="o">.</span><span class="n">require</span><span class="p">(</span><span class="s2">"storage_account"</span><span class="p">)</span>
+    <span class="n">url</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"https://</span><span class="si">{</span><span class="n">s</span><span class="o">.</span><span class="n">storage_account</span><span class="si">}</span><span class="s2">.blob.core.windows.net"</span>
     <span class="k">return</span> <span class="n">BlobServiceClient</span><span class="p">(</span><span class="n">account_url</span><span class="o">=</span><span class="n">url</span><span class="p">,</span> <span class="n">credential</span><span class="o">=</span><span class="n">credential</span><span class="p">())</span>
 </code></pre></div>
 
