@@ -1,0 +1,26 @@
+# Medium kit for articles/posts/airflow-production-patterns.md
+# Every number here is taken from the article itself.
+cover_title: "Airflow patterns that survive a rerun: idempotency, watermarks, SCD2"
+hook:
+  value: "8 of 8"
+  label: "bronze files skipped on a second full ingest run"
+
+subtitle: "How to make reruns harmless: idempotent tasks, a watermark that can lag safely, and SCD2 with a content hash."
+
+stats_after: "When I reach for Airflow, and when I don't"
+stats_title: "Airflow in numbers"
+stats:
+  - value: "7"
+    label: "tasks run in a line in the price-check DAG"
+  - value: "4 hours"
+    label: "execution_timeout on the scrape, the fragile task"
+  - value: "2"
+    label: "retries with a 15-minute delay on the daily DAG"
+  - value: "7"
+    label: "DAGs in the estates lakehouse"
+
+table_captions:
+  1: "The DAGs behind this article and where each one runs"
+  2: "When I'd choose something other than Airflow"
+
+medium_tags: [Airflow, Data Engineering, Python, Data Pipelines, Data Quality]
