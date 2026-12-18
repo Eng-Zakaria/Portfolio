@@ -1,0 +1,43 @@
+# Medium kit for articles/posts/redacting-160k-support-chats.md
+# Every number here is taken from the article itself.
+cover_title: "160,944 support chats, 117,915 redacted: what zero leaks takes"
+hook:
+  value: "117,915"
+  label: "resolved chats redacted; the audit finds 0 matches on 8 patterns"
+
+subtitle: "How I turned real support conversations into a PII-free training set, and why the first redaction pass was not good enough."
+
+stats_after: "The problem"
+stats_title: "From raw chats to a redacted set"
+stats:
+  - value: "160,944"
+    label: "real customer-support chats from Egypt and Saudi Arabia"
+  - value: "117,915"
+    label: "resolved chats kept; 43,029 were dropped"
+  - value: "69,223"
+    label: "[PHONE] replacements in the final run"
+  - value: "0"
+    label: "audit matches across 8 patterns, after builder v2"
+
+flow_after: "The pipeline"
+flow:
+  title: "The redacted training-set path"
+  subtitle: "Zero leaks means zero matches on 8 patterns, not proof of no personal data."
+  caption: "Building and auditing the SFT set"
+  steps:
+    - name: "Filter"
+      detail: "Keep only chats marked resolved."
+      check: "117,915 kept, 43,029 dropped"
+    - name: "Segment"
+      detail: "Split into user and assistant turns, dropping the agent name from the tag."
+    - name: "Redact"
+      detail: "Replace emails, URLs, handles, phones and long numbers with placeholders."
+      check: "69,223 [PHONE] replacements"
+    - name: "Audit"
+      detail: "A separate, stricter script rescans every message for 8 patterns."
+      check: "leak_msgs={} on 117,915 lines"
+
+table_captions:
+  1: "Replacements by placeholder in the final run"
+
+medium_tags: [Data Engineering, Data Privacy, LLM, Machine Learning, Python]

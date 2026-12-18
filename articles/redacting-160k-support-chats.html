@@ -13,7 +13,7 @@
   <meta property="og:description" content="How I turned real Waffarha support conversations into PII-free analytics and a redacted multi-turn SFT dataset of 117,915 resolved chats, and why the first redaction pass was not good enough.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://eng-zakaria.github.io/Portfolio/articles/redacting-160k-support-chats.html">
-  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/assets/Profile.png">
+  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/articles/images/redacting-160k-support-chats/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" type="application/rss+xml" title="Mohammed Zakaria — Articles" href="https://eng-zakaria.github.io/Portfolio/feed.xml">
   <script src="../js/theme-init.js"></script>
@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../css/article.css?v=20261108f">
   <link rel="stylesheet" href="../css/article-code.css?v=20261108f">
   <meta property="article:published_time" content="2026-11-08">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "From 160,944 support chats to a redacted 117,915-chat training set: what zero leaks takes", "description": "How I turned real Waffarha support conversations into PII-free analytics and a redacted multi-turn SFT dataset of 117,915 resolved chats, and why the first redaction pass was not good enough.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/redacting-160k-support-chats.html", "wordCount": 1591, "keywords": "Data Privacy, LLM Fine-Tuning, Data Engineering"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "From 160,944 support chats to a redacted 117,915-chat training set: what zero leaks takes", "description": "How I turned real Waffarha support conversations into PII-free analytics and a redacted multi-turn SFT dataset of 117,915 resolved chats, and why the first redaction pass was not good enough.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/redacting-160k-support-chats.html", "wordCount": 1563, "keywords": "Data Privacy, LLM Fine-Tuning, Data Engineering", "image": "https://eng-zakaria.github.io/Portfolio/articles/images/redacting-160k-support-chats/cover.png"}</script>
   <script defer src="../js/main.js?v=20261108f"></script>
   <script defer src="../js/theme-controls.js"></script>
   <script defer src="../js/article.js?v=20261108f"></script>
@@ -68,6 +68,7 @@
           <span><i class="fa-solid fa-user-pen" aria-hidden="true"></i>Mohammed Zakaria</span>
         </div>
       </header>
+      <figure class="post-cover"><img src="images/redacting-160k-support-chats/cover.png" alt="" loading="eager"></figure>
       <div class="post-layout">
         <aside class="post-toc"><details open><summary>On this page</summary><div class="toc">
 <ul>
@@ -109,18 +110,18 @@
 <p>Here is the shape of the redaction step, simplified. Order matters: emails and URLs go first so their digits are not half-eaten by the number rules.</p>
 <div class="hl"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 
-<span class="n">EMAIL</span>   <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}&quot;</span><span class="p">)</span>
-<span class="n">URL</span>     <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;https?://\S+|www\.\S+&quot;</span><span class="p">)</span>
-<span class="n">HANDLE</span>  <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;@[\w.]+&quot;</span><span class="p">)</span>
-<span class="n">PHONE</span>   <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;(\+?20\s?1\d</span><span class="si">{9}</span><span class="s2">|01\d</span><span class="si">{9}</span><span class="s2">)&quot;</span><span class="p">)</span>
-<span class="n">LONGNUM</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;\d{6,}&quot;</span><span class="p">)</span>
-<span class="n">GROUPED</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;(?:\d[\s.\-()]?){7,}&quot;</span><span class="p">)</span>   <span class="c1"># spaced or dashed digit groups</span>
+<span class="n">EMAIL</span>   <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"</span><span class="p">)</span>
+<span class="n">URL</span>     <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"https?://\S+|www\.\S+"</span><span class="p">)</span>
+<span class="n">HANDLE</span>  <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"@[\w.]+"</span><span class="p">)</span>
+<span class="n">PHONE</span>   <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(\+?20\s?1\d</span><span class="si">{9}</span><span class="s2">|01\d</span><span class="si">{9}</span><span class="s2">)"</span><span class="p">)</span>
+<span class="n">LONGNUM</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\d{6,}"</span><span class="p">)</span>
+<span class="n">GROUPED</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?:\d[\s.\-()]?){7,}"</span><span class="p">)</span>   <span class="c1"># spaced or dashed digit groups</span>
 
 <span class="k">def</span><span class="w"> </span><span class="nf">redact</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-    <span class="k">for</span> <span class="n">rx</span><span class="p">,</span> <span class="n">token</span> <span class="ow">in</span> <span class="p">[(</span><span class="n">EMAIL</span><span class="p">,</span> <span class="s2">&quot;[EMAIL]&quot;</span><span class="p">),</span> <span class="p">(</span><span class="n">URL</span><span class="p">,</span> <span class="s2">&quot;[URL]&quot;</span><span class="p">),</span> <span class="p">(</span><span class="n">HANDLE</span><span class="p">,</span> <span class="s2">&quot;[HANDLE]&quot;</span><span class="p">),</span>
-                      <span class="p">(</span><span class="n">PHONE</span><span class="p">,</span> <span class="s2">&quot;[PHONE]&quot;</span><span class="p">),</span> <span class="p">(</span><span class="n">LONGNUM</span><span class="p">,</span> <span class="s2">&quot;[NUM]&quot;</span><span class="p">),</span> <span class="p">(</span><span class="n">GROUPED</span><span class="p">,</span> <span class="s2">&quot;[NUM]&quot;</span><span class="p">)]:</span>
+    <span class="k">for</span> <span class="n">rx</span><span class="p">,</span> <span class="n">token</span> <span class="ow">in</span> <span class="p">[(</span><span class="n">EMAIL</span><span class="p">,</span> <span class="s2">"[EMAIL]"</span><span class="p">),</span> <span class="p">(</span><span class="n">URL</span><span class="p">,</span> <span class="s2">"[URL]"</span><span class="p">),</span> <span class="p">(</span><span class="n">HANDLE</span><span class="p">,</span> <span class="s2">"[HANDLE]"</span><span class="p">),</span>
+                      <span class="p">(</span><span class="n">PHONE</span><span class="p">,</span> <span class="s2">"[PHONE]"</span><span class="p">),</span> <span class="p">(</span><span class="n">LONGNUM</span><span class="p">,</span> <span class="s2">"[NUM]"</span><span class="p">),</span> <span class="p">(</span><span class="n">GROUPED</span><span class="p">,</span> <span class="s2">"[NUM]"</span><span class="p">)]:</span>
         <span class="n">text</span> <span class="o">=</span> <span class="n">rx</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="n">token</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;\+20\s?&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>          <span class="c1"># drop bare country-code remnants</span>
+    <span class="k">return</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\+20\s?"</span><span class="p">,</span> <span class="s2">""</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>          <span class="c1"># drop bare country-code remnants</span>
 </code></pre></div>
 
 <p>The real builder also covers IP addresses and a few internal code formats, and counts each substitution. The counts from the final run:</p>
