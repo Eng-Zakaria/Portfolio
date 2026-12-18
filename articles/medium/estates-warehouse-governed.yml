@@ -1,0 +1,43 @@
+# Medium kit for articles/posts/estates-warehouse-governed.md
+# Every number here is taken from the article itself.
+hook:
+  value: "93.3%"
+  label: "COBie completeness: 56 of 60 component rows pass the check"
+
+subtitle: "What a small estates warehouse can enforce from Uniclass, COBie and SFG20 before loading, and where the checks stop short."
+
+stats_title: "By the numbers"
+stats_after: "Results"
+stats:
+  - value: "107"
+    label: "of 120 asset rows loaded; 13 were quarantined"
+  - value: "93.3%"
+    label: "COBie completeness (56 of 60)"
+  - value: "13"
+    label: "work orders quarantined because their asset was"
+  - value: "65"
+    label: "of 107 loaded assets sit in a space of a different building"
+
+flow_after: "Architecture"
+flow:
+  title: "Validate in dependency order, quarantine the rest"
+  subtitle: "The validation step always exits 0; failing rows are kept as CSVs."
+  caption: "From seeded CSVs to the warehouse"
+  steps:
+    - name: "Generate"
+      detail: "Seeded Python scripts write synthetic estates data, with bad rows injected."
+      check: "9 raw CSVs"
+    - name: "Ingest"
+      detail: "Bronze adds ingestion_timestamp, batch_id and source_file."
+    - name: "Validate"
+      detail: "Uniclass shape, COBie fields, HESA list, orphan keys, ranges."
+      check: "13 of 120 assets quarantined"
+    - name: "Build"
+      detail: "Passing rows build 3 dimensions, 5 facts and 6 views in SQLite."
+      check: "107 assets loaded"
+
+table_captions:
+  1: "The three standards, in data-engineering terms"
+  2: "Raw, loaded and quarantined rows per source"
+
+medium_tags: [Data Engineering, Data Modeling, Sql, Python, Power BI]

@@ -3,6 +3,7 @@ title: "Modeling estates data to Uniclass, COBie and SFG20"
 date: 2026-11-08
 summary: "How I built a small estates warehouse that checks asset data against Uniclass, COBie and SFG20 rules before it loads, and where those checks stop short of the real standards."
 tags: [Data Modeling, Data Warehousing, SQL]
+cover: images/estates-warehouse-governed/cover.png
 draft: false
 ---
 
