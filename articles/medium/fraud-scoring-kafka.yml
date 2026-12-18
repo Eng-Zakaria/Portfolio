@@ -1,0 +1,44 @@
+# Medium kit for articles/posts/fraud-scoring-kafka.md
+# Every number here is taken from the article itself.
+hook:
+  value: "2%"
+  label: "fixed fraud rate in the synthetic transaction stream"
+
+subtitle: "A Kafka fraud-scoring project: one detector behind a consumer and an API, three alert tiers, and what the code still gets wrong."
+
+stats_title: "By the numbers"
+stats_after: "Architecture"
+stats:
+  - value: "2%"
+    label: "fixed fraud rate in the generated transactions"
+  - value: "10 tx/s"
+    label: "default rate of the transaction simulator"
+  - value: "300 s"
+    label: "between runs of the monitoring checks"
+  - value: "6 hours"
+    label: "between retraining runs in the Airflow DAG"
+
+flow_after: "Decision 1: one detector object behind two entry points"
+flow:
+  title: "From a transaction to an alert"
+  subtitle: "Latency is not measured yet. Retraining is a schedule, not a trigger."
+  caption: "The streaming fraud-scoring loop"
+  steps:
+    - name: "Simulate"
+      detail: "Synthetic transactions are published to the Kafka topic transactions."
+      check: "10 tx/s default"
+    - name: "Score"
+      detail: "The consumer and the API call one method, FraudDetector.predict_single."
+    - name: "Alert"
+      detail: "The score maps to a risk tier; alerts go to the fraud_alerts topic."
+    - name: "Monitor"
+      detail: "Fraud-rate, AUC, system-health and data-quality checks against Postgres."
+      check: "every 300 s"
+    - name: "Retrain"
+      detail: "Airflow DAG: generate, clean, load, train, evaluate."
+      check: "every 6 hours"
+
+table_captions:
+  1: "The four monitoring checks and their severity"
+
+medium_tags: [Apache Kafka, Machine Learning, Data Engineering, Python, Data Science]

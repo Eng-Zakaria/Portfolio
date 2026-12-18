@@ -13,7 +13,7 @@
   <meta property="og:description" content="A code-level walkthrough of my Kafka fraud-scoring project: a scikit-learn model behind a consumer and an API, three alert rules, and a 6-hour retraining loop. This post covers what the code does, the three design decisions that shaped it, and the next steps.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://eng-zakaria.github.io/Portfolio/articles/fraud-scoring-kafka.html">
-  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/assets/Profile.png">
+  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/articles/images/fraud-scoring-kafka/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" type="application/rss+xml" title="Mohammed Zakaria — Articles" href="https://eng-zakaria.github.io/Portfolio/feed.xml">
   <script src="../js/theme-init.js"></script>
@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../css/article.css?v=20261108f">
   <link rel="stylesheet" href="../css/article-code.css?v=20261108f">
   <meta property="article:published_time" content="2026-11-08">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Fraud scoring on Kafka: design, alerts and next steps", "description": "A code-level walkthrough of my Kafka fraud-scoring project: a scikit-learn model behind a consumer and an API, three alert rules, and a 6-hour retraining loop. This post covers what the code does, the three design decisions that shaped it, and the next steps.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/fraud-scoring-kafka.html", "wordCount": 1072, "keywords": "Streaming, Machine Learning, Kafka"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Fraud scoring on Kafka: design, alerts and next steps", "description": "A code-level walkthrough of my Kafka fraud-scoring project: a scikit-learn model behind a consumer and an API, three alert rules, and a 6-hour retraining loop. This post covers what the code does, the three design decisions that shaped it, and the next steps.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/fraud-scoring-kafka.html", "wordCount": 1062, "keywords": "Streaming, Machine Learning, Kafka", "image": "https://eng-zakaria.github.io/Portfolio/articles/images/fraud-scoring-kafka/cover.png"}</script>
   <script defer src="../js/main.js?v=20261108f"></script>
   <script defer src="../js/theme-controls.js"></script>
   <script defer src="../js/article.js?v=20261108f"></script>
@@ -68,6 +68,7 @@
           <span><i class="fa-solid fa-user-pen" aria-hidden="true"></i>Mohammed Zakaria</span>
         </div>
       </header>
+      <figure class="post-cover"><img src="images/fraud-scoring-kafka/cover.png" alt="" loading="eager"></figure>
       <div class="post-layout">
         <aside class="post-toc"><details open><summary>On this page</summary><div class="toc">
 <ul>
@@ -93,7 +94,7 @@
  (synthetic, 10 tx/s default)           generate -&gt; clean -&gt; load -&gt; train -&gt; evaluate
             |                                                |           |
             v                                                v           v
-   Kafka topic &quot;transactions&quot; &lt;---- key: transaction_id     MLflow     Postgres
+   Kafka topic "transactions" &lt;---- key: transaction_id     MLflow     Postgres
             |                                              (runs)     model_metrics
             v                                                            |
  TransactionKafkaConsumer ---+                                           |
@@ -101,7 +102,7 @@
             |                 +----&gt; FraudDetector (scikit-learn) &lt;-----+ |
             |                         score + risk tier                   |
             v                                                             |
-   Kafka topic &quot;fraud_alerts&quot;   (no consumer in the repo)                 |
+   Kafka topic "fraud_alerts"   (no consumer in the repo)                 |
                                                                           v
    MonitoringSystem (polls Postgres every 300 s) ----&gt; Slack / email / webhook
    Plotly/Dash dashboard (refreshes every 30 s, reads Postgres)
@@ -122,11 +123,11 @@
 <h2 id="decision-2-risk-tiers-from-three-config-thresholds">Decision 2: risk tiers from three config thresholds<a class="h-anchor" href="#decision-2-risk-tiers-from-three-config-thresholds" title="Permanent link">#</a></h2>
 <p>I wanted more than a yes/no answer, so the score maps to a tier and the tier decides whether an alert is sent:</p>
 <div class="hl"><pre><span></span><code><span class="k">if</span> <span class="n">fraud_score</span> <span class="o">&gt;=</span> <span class="n">config</span><span class="o">.</span><span class="n">HIGH_RISK_THRESHOLD</span><span class="p">:</span>      <span class="c1"># 0.8</span>
-    <span class="n">risk_level</span> <span class="o">=</span> <span class="s2">&quot;HIGH&quot;</span>
+    <span class="n">risk_level</span> <span class="o">=</span> <span class="s2">"HIGH"</span>
 <span class="k">elif</span> <span class="n">fraud_score</span> <span class="o">&gt;=</span> <span class="n">config</span><span class="o">.</span><span class="n">MEDIUM_RISK_THRESHOLD</span><span class="p">:</span>  <span class="c1"># 0.6</span>
-    <span class="n">risk_level</span> <span class="o">=</span> <span class="s2">&quot;MEDIUM&quot;</span>
+    <span class="n">risk_level</span> <span class="o">=</span> <span class="s2">"MEDIUM"</span>
 <span class="k">elif</span> <span class="n">fraud_score</span> <span class="o">&gt;=</span> <span class="n">config</span><span class="o">.</span><span class="n">FRAUD_THRESHOLD</span><span class="p">:</span>        <span class="c1"># 0.7</span>
-    <span class="n">risk_level</span> <span class="o">=</span> <span class="s2">&quot;LOW&quot;</span>
+    <span class="n">risk_level</span> <span class="o">=</span> <span class="s2">"LOW"</span>
 </code></pre></div>
 
 <p>The trade-off I chose was simplicity: three constants in <code>config.py</code>, the same block copied into the consumer and the API. The cost is that copies can drift: as written, 0.6 sits below 0.7, so the <code>LOW</code> branch never runs and any score of 0.6 or more becomes <code>MEDIUM</code>. One tier function with a test per boundary is the fix.</p>
