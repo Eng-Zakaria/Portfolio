@@ -3,6 +3,7 @@ title: "Mapping Egyptian apparel wholesalers from public directories"
 date: 2026-11-08
 summary: "A freelance lead-collection pipeline that pulls clothing shops from public Egyptian business directories, resolves duplicates in Arabic, and exports per-governorate sales files. What it does, the guardrails in the code, and the ones that come next."
 tags: [Web Scraping, Data Pipelines, Entity Resolution]
+cover: images/wholesale-radar-lead-mapping/cover.png
 draft: false
 ---
 

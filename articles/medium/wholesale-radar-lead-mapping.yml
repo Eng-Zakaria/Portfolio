@@ -1,0 +1,39 @@
+cover_title: "Mapping Egyptian apparel wholesalers from public directories"
+hook:
+  value: "3,163"
+  label: "businesses resolved from 3,497 raw rows, outside Cairo and Giza"
+subtitle: "A lead-collection pipeline that uses public business directories, resolves Arabic duplicates with rules, and keeps a review queue for doubtful merges."
+
+stats_after: "Results"
+stats_title: "One export, in aggregate"
+stats:
+  - value: "3,497"
+    label: "raw rows collected for all governorates except Cairo and Giza"
+  - value: "3,163"
+    label: "canonical businesses after entity resolution"
+  - value: "3,110"
+    label: "of those businesses have a phone number"
+  - value: "246"
+    label: "distinct area values across 25 governorate labels"
+
+flow_after: "Architecture"
+flow:
+  title: "From public directories to a sales-ready list"
+  subtitle: "Rules, not a model: a sales team has to trust the merge."
+  caption: "The lead-collection pipeline"
+  steps:
+    - name: "Collect"
+      detail: "One collector per directory, with jittered delays and a resume file."
+    - name: "Merge"
+      detail: "Dedupe on phone and name, and drop Cairo and Giza leaks."
+    - name: "Resolve"
+      detail: "Three tiers: definitely, probably or uncertainly the same shop."
+    - name: "Export"
+      detail: "Businesses, contacts and a review queue as CSV and XLSX."
+      check: "3,497 rows to 3,163 businesses"
+
+table_captions:
+  1: "Three tiers of entity resolution, and what happens in each"
+  2: "Saved exports in aggregate: raw rows, businesses, phones and review queue"
+
+medium_tags: [Web Scraping, Data Engineering, Python, Data Privacy, Entity Resolution]

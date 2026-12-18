@@ -13,7 +13,7 @@
   <meta property="og:description" content="A freelance lead-collection pipeline that pulls clothing shops from public Egyptian business directories, resolves duplicates in Arabic, and exports per-governorate sales files. What it does, the guardrails in the code, and the ones that come next.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://eng-zakaria.github.io/Portfolio/articles/wholesale-radar-lead-mapping.html">
-  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/assets/Profile.png">
+  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/articles/images/wholesale-radar-lead-mapping/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" type="application/rss+xml" title="Mohammed Zakaria — Articles" href="https://eng-zakaria.github.io/Portfolio/feed.xml">
   <script src="../js/theme-init.js"></script>
@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../css/article.css?v=20261108f">
   <link rel="stylesheet" href="../css/article-code.css?v=20261108f">
   <meta property="article:published_time" content="2026-11-08">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Mapping Egyptian apparel wholesalers from public directories", "description": "A freelance lead-collection pipeline that pulls clothing shops from public Egyptian business directories, resolves duplicates in Arabic, and exports per-governorate sales files. What it does, the guardrails in the code, and the ones that come next.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/wholesale-radar-lead-mapping.html", "wordCount": 1678, "keywords": "Web Scraping, Data Pipelines, Entity Resolution"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Mapping Egyptian apparel wholesalers from public directories", "description": "A freelance lead-collection pipeline that pulls clothing shops from public Egyptian business directories, resolves duplicates in Arabic, and exports per-governorate sales files. What it does, the guardrails in the code, and the ones that come next.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/wholesale-radar-lead-mapping.html", "wordCount": 1676, "keywords": "Web Scraping, Data Pipelines, Entity Resolution", "image": "https://eng-zakaria.github.io/Portfolio/articles/images/wholesale-radar-lead-mapping/cover.png"}</script>
   <script defer src="../js/main.js?v=20261108f"></script>
   <script defer src="../js/theme-controls.js"></script>
   <script defer src="../js/article.js?v=20261108f"></script>
@@ -68,6 +68,7 @@
           <span><i class="fa-solid fa-user-pen" aria-hidden="true"></i>Mohammed Zakaria</span>
         </div>
       </header>
+      <figure class="post-cover"><img src="images/wholesale-radar-lead-mapping/cover.png" alt="" loading="eager"></figure>
       <div class="post-layout">
         <aside class="post-toc"><details open><summary>On this page</summary><div class="toc">
 <ul>
@@ -117,7 +118,7 @@
 <p>Two optional paths exist but were never run live. A Google Places adapter (<code>src/places_adapter.py</code>) reads its key from the environment and caches results; it was tested only in mock mode, so no money was spent. A Google Maps text-search collector exists for the same reason. None of the saved outputs come from Google Maps.</p>
 <h2 id="decision-1-business-listings-only-and-a-context-gate-for-free-text">Decision 1: business listings only, and a context gate for free text<a class="h-anchor" href="#decision-1-business-listings-only-and-a-context-gate-for-free-text" title="Permanent link">#</a></h2>
 <p>For the social-export path, <code>extract_phones</code> only returns a number when the surrounding text contains a contact hint (WhatsApp, &ldquo;call&rdquo;, &ldquo;contact&rdquo; and similar Arabic words) or a <code>wa.me</code> link. That keeps prices, dates and quantities out, and it limits capture to numbers someone posted as contact details:</p>
-<div class="hl"><pre><span></span><code><span class="n">has_hint</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">WHATSAPP_HINT</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">&quot;wa.me&quot;</span> <span class="ow">in</span> <span class="n">t</span><span class="p">)</span>
+<div class="hl"><pre><span></span><code><span class="n">has_hint</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">WHATSAPP_HINT</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">t</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"wa.me"</span> <span class="ow">in</span> <span class="n">t</span><span class="p">)</span>
 <span class="k">if</span> <span class="n">require_context</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">has_hint</span><span class="p">:</span>
     <span class="k">return</span> <span class="p">[]</span>
 </code></pre></div>
