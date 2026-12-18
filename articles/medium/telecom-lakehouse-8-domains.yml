@@ -1,0 +1,39 @@
+cover_title: "A telecom lakehouse for 8 domains: the blueprint, and what runs today"
+hook:
+  value: "80"
+  label: "pytest tests collected, no failures recorded; the Spark layers run next"
+subtitle: "A bronze/silver/gold design with eight domain marts and an Azure target, and an honest account of what runs today and what doesn't."
+
+stats_after: "Results"
+stats_title: "What exists today"
+stats:
+  - value: "8"
+    label: "domains served by one shared lakehouse: retention to roaming"
+  - value: "80"
+    label: "collected pytest tests, no failures recorded"
+  - value: "25"
+    label: "dbt model files across 8 mart folders, one per domain"
+  - value: "4,320,000"
+    label: "network KPI rows in the synthetic sample data"
+
+flow_after: "Architecture"
+flow:
+  title: "One lakehouse under eight domain marts"
+  subtitle: "Synthetic data in, shared core tables in the middle, thin marts on top."
+  caption: "The medallion design"
+  steps:
+    - name: "Generate"
+      detail: "Seeded generators write CDR, network KPI, billing and roaming data."
+    - name: "Bronze"
+      detail: "PySpark with Delta MERGE and a dead-letter path. Written, not run."
+    - name: "Silver"
+      detail: "SHA-256 masking, dedup and validation. Written, not run."
+    - name: "Quality"
+      detail: "Expectations per table type plus a schema-drift check."
+    - name: "Marts"
+      detail: "dbt: 10 core models feed 15 mart models in 8 domain folders."
+
+table_captions:
+  1: "What runs today, with the recorded evidence"
+
+medium_tags: [Data Engineering, Lakehouse, Azure, Data Quality, Big Data]

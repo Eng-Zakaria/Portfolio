@@ -3,6 +3,7 @@ title: "A telecom lakehouse for 8 domains: the blueprint, and what runs today"
 date: 2026-11-08
 summary: "A portfolio design for a telecom medallion lakehouse with eight domain marts and an Azure/Fabric target. The synthetic generators and ML modules run under pytest; the Spark, Great Expectations, dbt and Terraform layers are written and are the next layers to run."
 tags: [Lakehouse, Data Quality, Azure]
+cover: images/telecom-lakehouse-8-domains/cover.png
 draft: false
 ---
 
