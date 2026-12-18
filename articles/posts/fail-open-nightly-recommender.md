@@ -3,6 +3,7 @@ title: "Fail open, never fail the night: a nightly recommender across GCP and AW
 date: 2026-11-08
 summary: "How a nightly job turns a day of customer events on Google Cloud Storage into fresh, active-offer recommendations in MySQL on AWS, and the one design rule that keeps it from ever waking the app up empty."
 tags: [Data Engineering, Recommender Systems, Multi-Cloud]
+cover: images/fail-open-nightly-recommender/cover.png
 draft: false
 ---
 

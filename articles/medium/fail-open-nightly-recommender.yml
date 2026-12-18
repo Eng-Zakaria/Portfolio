@@ -1,0 +1,46 @@
+# Medium kit for articles/posts/fail-open-nightly-recommender.md
+# Every number here is taken from the article itself.
+cover_title: "Fail open, never fail the night: a nightly recommender"
+hook:
+  value: "00:00"
+  label: "Cairo time: the nightly run that refreshes recommendations"
+
+subtitle: "How a nightly job moves events from Google Cloud Storage to MySQL on AWS, and why it finishes the batch even when ClickHouse is down."
+
+stats_title: "By the numbers"
+stats_after: "The problem: three systems, one morning"
+stats:
+  - value: "00:00"
+    label: "Cairo time, when the nightly job starts"
+  - value: "50"
+    label: "latest events kept in each user's history"
+  - value: "200"
+    label: "top neighbors kept for each offer"
+  - value: "5,000"
+    label: "rows per batch when upserting into MySQL"
+
+flow_after: "The pipeline"
+flow:
+  title: "The nightly job, and one rule: fail open"
+  subtitle: "If ClickHouse is down, the batch still finishes, without the active-offer filter."
+  caption: "The nightly job, from events to recommendations"
+  steps:
+    - name: "Pull and keep"
+      detail: "Last day of event exports from Cloud Storage; keep offer views and search clicks."
+    - name: "Histories"
+      detail: "Sort each user's events by time and drop consecutive duplicates."
+      check: "latest 50 per user"
+    - name: "Similarity"
+      detail: "Cosine similarity from co-views, with a minimum number of users per offer."
+      check: "top 200 neighbors per offer"
+    - name: "Rank"
+      detail: "Recency weights, then drop expired offers using ClickHouse."
+      check: "fails open if ClickHouse is down"
+    - name: "Upsert"
+      detail: "Top picks go into MySQL keyed on the user, so a re-run replaces the first."
+      check: "batches of 5,000 rows"
+
+table_captions:
+  1: "Where the data lives, and who owns it"
+
+medium_tags: [Data Engineering, Machine Learning, Python, AWS, Software Engineering]

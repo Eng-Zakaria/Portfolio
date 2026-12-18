@@ -13,7 +13,7 @@
   <meta property="og:description" content="How a nightly job turns a day of customer events on Google Cloud Storage into fresh, active-offer recommendations in MySQL on AWS, and the one design rule that keeps it from ever waking the app up empty.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://eng-zakaria.github.io/Portfolio/articles/fail-open-nightly-recommender.html">
-  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/assets/Profile.png">
+  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/articles/images/fail-open-nightly-recommender/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" type="application/rss+xml" title="Mohammed Zakaria — Articles" href="https://eng-zakaria.github.io/Portfolio/feed.xml">
   <script src="../js/theme-init.js"></script>
@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../css/article.css?v=20261108f">
   <link rel="stylesheet" href="../css/article-code.css?v=20261108f">
   <meta property="article:published_time" content="2026-11-08">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Fail open, never fail the night: a nightly recommender across GCP and AWS", "description": "How a nightly job turns a day of customer events on Google Cloud Storage into fresh, active-offer recommendations in MySQL on AWS, and the one design rule that keeps it from ever waking the app up empty.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/fail-open-nightly-recommender.html", "wordCount": 661, "keywords": "Data Engineering, Recommender Systems, Multi-Cloud"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Fail open, never fail the night: a nightly recommender across GCP and AWS", "description": "How a nightly job turns a day of customer events on Google Cloud Storage into fresh, active-offer recommendations in MySQL on AWS, and the one design rule that keeps it from ever waking the app up empty.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/fail-open-nightly-recommender.html", "wordCount": 655, "keywords": "Data Engineering, Recommender Systems, Multi-Cloud", "image": "https://eng-zakaria.github.io/Portfolio/articles/images/fail-open-nightly-recommender/cover.png"}</script>
   <script defer src="../js/main.js?v=20261108f"></script>
   <script defer src="../js/theme-controls.js"></script>
   <script defer src="../js/article.js?v=20261108f"></script>
@@ -64,10 +64,11 @@
         <p class="post-lede">How a nightly job turns a day of customer events on Google Cloud Storage into fresh, active-offer recommendations in MySQL on AWS, and the one design rule that keeps it from ever waking the app up empty.</p>
         <div class="post-meta">
           <span><i class="fa-regular fa-calendar" aria-hidden="true"></i><time datetime="2026-11-08">8 Nov 2026</time></span>
-          <span><i class="fa-regular fa-clock" aria-hidden="true"></i>4 min read</span>
+          <span><i class="fa-regular fa-clock" aria-hidden="true"></i>3 min read</span>
           <span><i class="fa-solid fa-user-pen" aria-hidden="true"></i>Mohammed Zakaria</span>
         </div>
       </header>
+      <figure class="post-cover"><img src="images/fail-open-nightly-recommender/cover.png" alt="" loading="eager"></figure>
       <div class="post-layout">
         <aside class="post-toc"><details open><summary>On this page</summary><div class="toc">
 <ul>
@@ -133,7 +134,7 @@ when someone asks &ldquo;why did I get this offer?&rdquo;</p>
 <div class="hl"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">math</span><span class="w"> </span><span class="kn">import</span> <span class="n">sqrt</span>
 
 <span class="k">def</span><span class="w"> </span><span class="nf">cosine</span><span class="p">(</span><span class="n">co_views</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">users_i</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">users_j</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Two offers are similar when the same people view both.&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""Two offers are similar when the same people view both."""</span>
     <span class="k">return</span> <span class="n">co_views</span> <span class="o">/</span> <span class="n">sqrt</span><span class="p">(</span><span class="n">users_i</span> <span class="o">*</span> <span class="n">users_j</span><span class="p">)</span>
 </code></pre></div>
 
