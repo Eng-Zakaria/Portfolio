@@ -3,6 +3,7 @@ title: "My data quality toolkit: Great Expectations, dbt tests, contracts, recon
 date: 2026-11-08
 summary: "The checks I put into a pipeline and where each one sits: ingest gates, quarantine and count reconciliation, declarative YAML checks run on Great Expectations and DuckDB, dbt tests and contracts, change detection, and business-rule controls in production. With real snippets and the lessons from my own runs."
 tags: [Data Quality, Great Expectations, dbt]
+cover: images/data-quality-toolkit/cover.png
 draft: false
 ---
 

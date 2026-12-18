@@ -1,0 +1,25 @@
+# Medium kit for articles/posts/data-quality-toolkit.md
+# Every number here is taken from the article itself.
+cover_title: "My data quality toolkit: Great Expectations, dbt, contracts"
+hook:
+  value: "133"
+  label: "declarative data quality checks over 10 datasets, written as YAML"
+
+subtitle: "Where each data quality check sits in a pipeline, with real snippets and the mistakes my own runs exposed."
+
+stats_title: "By the numbers"
+stats_after: "Declarative checks: YAML in, Great Expectations and SQL out"
+stats:
+  - value: "133"
+    label: "YAML checks over 10 datasets in the estates quality framework"
+  - value: "160"
+    label: "dbt tests: 147 data tests, 2 unit tests and 11 singular tests"
+  - value: "21"
+    label: "marts with enforced contracts"
+  - value: "8 of 8"
+    label: "lakehouse sources passed with zero unexplained rows or cells"
+
+table_captions:
+  1: "Where each check sits, and what it catches"
+
+medium_tags: [Data Engineering, Data Quality, Sql, Python, Data Analysis]
