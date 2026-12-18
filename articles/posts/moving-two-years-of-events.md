@@ -4,6 +4,7 @@ date: 2026-12-09
 summary: "How I moved Waffarha's engagement history from MoEngage to CleverTap: a backup tool that checks every day against the source's own count, a mapping check run event by event, and a read-back that proves the data landed exactly as sent."
 tags: [Data Engineering, Data Quality, Migration]
 cover: images/moving-two-years-of-events/cover.png
+medium: https://eng-zakaria.medium.com/moving-two-years-of-customer-events-between-platforms-without-losing-one-08ec30fea824
 draft: false
 ---
 
