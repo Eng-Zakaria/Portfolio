@@ -1,0 +1,41 @@
+# Medium kit for articles/posts/aquawatch-iot-alerts.md
+# Every number here is taken from the article itself.
+cover_title: "AquaWatch: sensor alerts with cooldown logic"
+hook:
+  value: "15 min"
+  label: "alert cooldown per pond and parameter, and what testing it showed"
+
+subtitle: "A fish-farm monitoring prototype: how a per-pond cooldown keeps alerts useful, and the bugs that testing the alert rules turned up."
+
+stats_after: "Results"
+stats_title: "What testing the rules showed"
+stats:
+  - value: "15 min"
+    label: "default cooldown per pond and parameter pair"
+  - value: "4"
+    label: "water-quality parameters: pH, dissolved oxygen, ammonia, temperature"
+  - value: "45%"
+    label: "of ammonia readings marked normal were above the 1.0 ppm high threshold (about)"
+  - value: "0.7%"
+    label: "of 20,000 generated simulator values were negative (about)"
+
+flow_after: "Architecture"
+flow:
+  title: "From simulated sensors to a database"
+  subtitle: "A file and a batch DAG, not a message stream."
+  caption: "The AquaWatch ingestion path"
+  steps:
+    - name: "Simulate"
+      detail: "A Python simulator writes one JSON line per pond per tick."
+    - name: "Load"
+      detail: "An Airflow DAG reads the file and flattens it to time, pond, parameter, value."
+      check: "execute_batch, page_size=100"
+    - name: "Store"
+      detail: "TimescaleDB holds the readings in a hypertable on time."
+    - name: "Serve"
+      detail: "FastAPI exposes readings, alerts and analytics; Grafana runs alongside."
+
+table_captions:
+  1: "Five calls against one fresh AlertManager: expected vs what the code did"
+
+medium_tags: [IoT, Python, Data Engineering, Airflow, Software Engineering]
