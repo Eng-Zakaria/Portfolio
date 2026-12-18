@@ -1,0 +1,41 @@
+# Medium kit for articles/posts/reddit-medallion-pyspark.md
+# Every number here is taken from the article itself.
+cover_title: "A 7-stage PySpark pipeline for Reddit signals"
+hook:
+  value: "1,000"
+  label: "posts at most per run: 100 from each of 10 subreddits"
+
+subtitle: "How I split a small Reddit batch job into bronze, silver and gold Parquet layers in PySpark, and which shortcuts I would fix next."
+
+stats_after: "The problem"
+stats_title: "The pipeline at a glance"
+stats:
+  - value: "10"
+    label: "subreddits pulled per run, 100 posts each at most"
+  - value: "7"
+    label: "stages, from ingestion to gold output"
+  - value: "16"
+    label: "fields kept under an explicit bronze schema"
+  - value: "3"
+    label: "top-ranked posts per subreddit are flagged as trending"
+
+flow_after: "Architecture"
+flow:
+  title: "Bronze, silver and gold in PySpark"
+  subtitle: "Stages 3 to 7 each read the silver table on their own; they do not feed each other."
+  caption: "The medallion layers in this pipeline"
+  steps:
+    - name: "Bronze"
+      detail: "Reddit top.json flattened under an explicit schema, written as Parquet."
+      check: "16 fields kept"
+    - name: "Silver"
+      detail: "Quality filters, deduplication, time features and an engagement score."
+    - name: "Side outputs"
+      detail: "Aggregations, window functions, enrichment and repartitioning."
+    - name: "Gold"
+      detail: "Silver written again, partitioned by subreddit and day of week."
+
+table_captions:
+  1: "What each of the seven stages does"
+
+medium_tags: [Spark, Data Engineering, Python, Big Data, Data Pipelines]

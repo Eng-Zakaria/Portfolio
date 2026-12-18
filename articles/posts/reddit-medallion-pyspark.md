@@ -3,6 +3,7 @@ title: "A 7-stage PySpark pipeline for Reddit signals"
 date: 2026-11-08
 summary: "How I split a small Reddit batch job into bronze, silver and gold Parquet layers in PySpark, what each of the seven stages really does, and the shortcuts I would fix next."
 tags: [Spark, Data Pipelines, Python]
+cover: images/reddit-medallion-pyspark/cover.png
 draft: false
 ---
 
