@@ -3,6 +3,7 @@ title: "Mining Ethereum with the University of Zurich"
 date: 2026-11-09
 summary: "A look back at my remote 2023 Blockchain Analysis internship with UZH and its Deep Dive into Blockchain summer school: data pipelines and validation over Ethereum and a university blockchain, Solidity smart contracts, and what raw chain data teaches a data engineer."
 tags: [Career, Blockchain, Research]
+cover: images/uzh-blockchain-research/cover.png
 draft: false
 ---
 

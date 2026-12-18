@@ -1,0 +1,22 @@
+cover_title: "Mining Ethereum with the University of Zurich"
+hook:
+  value: "20+"
+  label: "other protocols covered in UZH's Deep Dive into Blockchain course"
+subtitle: "What a summer of raw Ethereum node data, validation scripts and Solidity taught a data engineer about trusting data."
+
+stats_after: "What the internship covered"
+stats_title: "The UZH internship at a glance"
+stats:
+  - value: "3"
+    label: "kinds of output: pipelines, validation scripts and data-quality reports"
+  - value: "2"
+    label: "sides of the work: data engineering and Solidity smart contracts"
+  - value: "3"
+    label: "ways of reading one ledger: economics, technology and law"
+  - value: "20+"
+    label: "other protocols in the Deep Dive course, beyond Ethereum, Polkadot and Bitcoin"
+
+table_captions:
+  1: "Two independent projects that grew out of the internship"
+
+medium_tags: [Blockchain, Ethereum, Data Engineering, Python, Career Advice]
