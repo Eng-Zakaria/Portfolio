@@ -1,0 +1,45 @@
+# Medium kit for articles/posts/partner-price-integrity-check.md
+# Every number here is taken from the article itself.
+cover_title: "A 6-stage price-integrity check: tolerance and fuzzy matching"
+hook:
+  value: "2%"
+  label: "a voucher must be at least 2% below the partner's own site price"
+
+subtitle: "How a daily pipeline checks voucher prices against partners' websites: a tolerance band, careful fuzzy matching and a headless browser."
+
+stats_after: "The pipeline"
+stats_title: "The rules behind the check"
+stats:
+  - value: "2%"
+    label: "default tolerance: the voucher must be at least this much cheaper"
+  - value: "0.85"
+    label: "fuzzy-match threshold for a confident match, with 0.60 as the floor"
+  - value: "5"
+    label: "consecutive failures before a domain's circuit breaker opens"
+  - value: "28"
+    label: "tests in the suite, with ruff, black and mypy in CI"
+
+flow_after: "The problem: a voucher that isn't a deal"
+flow:
+  title: "From active offers to a daily report"
+  subtitle: "Each stage writes its output to a timestamped run directory, so any stage can be re-run on its own."
+  caption: "The daily pipeline"
+  steps:
+    - name: "Ingest"
+      detail: "Active offers with their price tiers and coupon volumes."
+    - name: "Match"
+      detail: "Product code, then manual override, then fuzzy text."
+      check: "0.85 confident, 0.60 floor"
+    - name: "Scrape"
+      detail: "requests and BeautifulSoup, or Playwright for JavaScript sites."
+      check: "3 attempts, 5 partners at a time"
+    - name: "Compare"
+      detail: "Classify each tier as Violation, Watch, Clear or Unverifiable."
+      check: "2% tolerance, 5% watch band"
+    - name: "Report"
+      detail: "HTML, Excel and Markdown, with evidence URL and match confidence."
+
+table_captions:
+  1: "One weekly audit and six daily stages"
+
+medium_tags: [Data Engineering, Web Scraping, Data Quality, Airflow, Python]
