@@ -1,0 +1,42 @@
+# Medium kit for articles/posts/one-warehouse-ten-clinics.md
+# Every number here is taken from the article itself.
+cover_title: "One warehouse, ten clinics: star schemas and bridge tables"
+hook:
+  value: "0"
+  label: "dashboard timeouts after the SQL refactor; they were eliminated, not reduced"
+
+subtitle: "How I built one star schema, bridge tables for multi-role staff and one Power BI model for a network of more than ten clinics."
+
+stats_after: "The problem"
+stats_title: "The starting point"
+stats:
+  - value: "10+"
+    label: "clinics, each keeping its own data"
+  - value: "4"
+    label: "database engines: MySQL, PostgreSQL, SQL Server and SQLite"
+  - value: "50+"
+    label: "new customers a day across the network"
+  - value: "1,000"
+    label: "revenue and ledger records a day, roughly"
+
+flow_after: "Architecture"
+flow:
+  title: "From ten-plus clinic sources to one Power BI model"
+  subtitle: "A standard batch warehouse: every clinic maps into the same facts and dimensions."
+  caption: "The warehouse pipeline"
+  steps:
+    - name: "Ingest"
+      detail: "Airflow pulls Excel, CSV, clinic APIs and four database engines."
+    - name: "Stage and map"
+      detail: "Unified schema definitions and written mapping rules per clinic."
+    - name: "Clean"
+      detail: "Python normalises types, Arabic and English text, and runs quality checks."
+    - name: "Warehouse"
+      detail: "PostgreSQL star schemas: facts, dimensions and bridge tables."
+    - name: "Serve"
+      detail: "One Power BI model with a clinic switcher."
+
+table_captions:
+  1: "Three ways to model staff with several roles"
+
+medium_tags: [Data Engineering, Data Warehouse, Power BI, Sql, Database]

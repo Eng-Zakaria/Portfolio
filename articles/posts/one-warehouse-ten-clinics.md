@@ -3,6 +3,7 @@ title: "One warehouse, ten clinics: star schemas, bridge tables, zero BI timeout
 date: 2026-11-08
 summary: "How I designed a central warehouse for a network of 10+ clinics at Nexlify: one star schema, bridge tables for staff who hold several roles, and one Power BI model with a clinic switcher. A design write-up, since the code stays with the client."
 tags: [Data Warehousing, SQL, Power BI]
+cover: images/one-warehouse-ten-clinics/cover.png
 draft: false
 ---
 
