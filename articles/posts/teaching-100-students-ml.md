@@ -3,6 +3,7 @@ title: "What teaching 100+ students ML taught me about explaining data"
 date: 2026-11-09
 summary: "A reflection on my months as an AI Instructor at iSchool, where I taught AI and machine learning to 100+ students, and how the habits from that room show up in how I evaluate and explain data work today."
 tags: [Career, Teaching, Machine Learning]
+cover: images/teaching-100-students-ml/cover.png
 draft: false
 ---
 

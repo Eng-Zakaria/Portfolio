@@ -1,0 +1,23 @@
+cover_title: "What teaching 100+ students ML taught me about explaining data"
+hook:
+  value: "90%"
+  label: "project completion, the cohort's highest finish rate"
+subtitle: "Three evaluation mistakes I saw again and again as an AI instructor, and how the same habits shape how I report data work today."
+
+stats_after: "The role, in facts"
+stats_title: "Teaching, in numbers"
+stats:
+  - value: "100+"
+    label: "students taught AI and machine learning at iSchool"
+  - value: "90%"
+    label: "project completion, the cohort's highest finish rate"
+  - value: "100%"
+    label: "of curriculum modules delivered and documented on schedule"
+  - value: "64/225"
+    label: "cases passed end to end, in the run with an 87.8% retrieval hit rate"
+
+table_captions:
+  1: "The role, in facts from my CV"
+  2: "Claims that sound complete, and what I report next to each"
+
+medium_tags: [Machine Learning, Teaching, Data Science, Career Advice, Artificial Intelligence]
