@@ -1,0 +1,45 @@
+# Medium kit for articles/posts/kafka-nifi-sqoop-flume.md
+# Every number here is taken from the article itself.
+cover_title: "Choosing an ingestion tool: Kafka, NiFi, Sqoop or Flume"
+hook:
+  value: "300"
+  label: "aircraft per 10-second poll: the busiest feed in these pipelines"
+
+subtitle: "How I choose between Kafka, Flume, NiFi, Sqoop, RabbitMQ and Debezium, and the durability settings I check first."
+
+stats_after: "The tools, and where I've used them"
+stats_title: "The busiest feed and the queues"
+stats:
+  - value: "300"
+    label: "aircraft per 10-second poll in the flight radar, on one broker"
+  - value: "8"
+    label: "bounded RabbitMQ queues across 3 exchanges in the petroleum platform"
+  - value: "10,000"
+    label: "events in the memory channel of the Flume producer agent"
+  - value: "100,000"
+    label: "events in the file channel of the Flume consumer agent"
+
+flow_after: "Flume: two agents, two channel choices"
+flow:
+  title: "The flight radar's two Flume agents"
+  subtitle: "The channel is the whole durability story: memory loses its contents if the agent dies, file survives a restart."
+  caption: "Poller to HDFS through two Flume agents and Kafka"
+  steps:
+    - name: "Python poller"
+      detail: "POSTs readings to a Flume HTTP source instead of talking to Kafka."
+      check: "HTTP source on port 44444"
+    - name: "Producer agent"
+      detail: "HTTP source, memory channel, Kafka sink with acks=1."
+      check: "memory channel, capacity 10,000"
+    - name: "Kafka"
+      detail: "One broker, replication factor 1, three partitions."
+      check: "3 partitions"
+    - name: "Consumer agent"
+      detail: "Kafka source into a file channel, then an HDFS sink."
+      check: "file channel, capacity 100,000"
+
+table_captions:
+  1: "Six ingestion tools, what each is for and where I used it"
+  2: "Two Flume agents with deliberately different channels"
+
+medium_tags: [Data Engineering, Apache Kafka, Big Data, Streaming, Software Engineering]

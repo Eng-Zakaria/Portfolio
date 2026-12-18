@@ -13,7 +13,7 @@
   <meta property="og:description" content="How I decide between Kafka, Flume, NiFi, Sqoop, RabbitMQ and Debezium for getting data in, based on an NTI Big Data internship and five portfolio pipelines, including the durability settings I now check first.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://eng-zakaria.github.io/Portfolio/articles/kafka-nifi-sqoop-flume.html">
-  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/assets/Profile.png">
+  <meta property="og:image" content="https://eng-zakaria.github.io/Portfolio/articles/images/kafka-nifi-sqoop-flume/cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" type="application/rss+xml" title="Mohammed Zakaria — Articles" href="https://eng-zakaria.github.io/Portfolio/feed.xml">
   <script src="../js/theme-init.js"></script>
@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="../css/article.css?v=20261108f">
   <link rel="stylesheet" href="../css/article-code.css?v=20261108f">
   <meta property="article:published_time" content="2026-11-08">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Choosing an ingestion tool: Kafka, NiFi, Sqoop or Flume", "description": "How I decide between Kafka, Flume, NiFi, Sqoop, RabbitMQ and Debezium for getting data in, based on an NTI Big Data internship and five portfolio pipelines, including the durability settings I now check first.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/kafka-nifi-sqoop-flume.html", "wordCount": 1328, "keywords": "Data Ingestion, Kafka, Streaming"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Choosing an ingestion tool: Kafka, NiFi, Sqoop or Flume", "description": "How I decide between Kafka, Flume, NiFi, Sqoop, RabbitMQ and Debezium for getting data in, based on an NTI Big Data internship and five portfolio pipelines, including the durability settings I now check first.", "datePublished": "2026-11-08", "dateModified": "2026-11-08", "author": {"@type": "Person", "name": "Mohammed Zakaria", "url": "https://eng-zakaria.github.io/Portfolio/"}, "mainEntityOfPage": "https://eng-zakaria.github.io/Portfolio/articles/kafka-nifi-sqoop-flume.html", "wordCount": 1320, "keywords": "Data Ingestion, Kafka, Streaming", "image": "https://eng-zakaria.github.io/Portfolio/articles/images/kafka-nifi-sqoop-flume/cover.png"}</script>
   <script defer src="../js/main.js?v=20261108f"></script>
   <script defer src="../js/theme-controls.js"></script>
   <script defer src="../js/article.js?v=20261108f"></script>
@@ -64,10 +64,11 @@
         <p class="post-lede">How I decide between Kafka, Flume, NiFi, Sqoop, RabbitMQ and Debezium for getting data in, based on an NTI Big Data internship and five portfolio pipelines, including the durability settings I now check first.</p>
         <div class="post-meta">
           <span><i class="fa-regular fa-calendar" aria-hidden="true"></i><time datetime="2026-11-08">8 Nov 2026</time></span>
-          <span><i class="fa-regular fa-clock" aria-hidden="true"></i>7 min read</span>
+          <span><i class="fa-regular fa-clock" aria-hidden="true"></i>6 min read</span>
           <span><i class="fa-solid fa-user-pen" aria-hidden="true"></i>Mohammed Zakaria</span>
         </div>
       </header>
+      <figure class="post-cover"><img src="images/kafka-nifi-sqoop-flume/cover.png" alt="" loading="eager"></figure>
       <div class="post-layout">
         <aside class="post-toc"><details open><summary>On this page</summary><div class="toc">
 <ul>
@@ -153,7 +154,7 @@
  +-- business events that several consumers read, or that you may replay
  |      -&gt; Kafka, keyed on whatever must stay in order
  |
- +-- tasks for workers, routing by key, &quot;process once then gone&quot;
+ +-- tasks for workers, routing by key, "process once then gone"
  |      -&gt; RabbitMQ with publisher confirms
  |
  +-- many small sources, format conversion, and people who want to see the flow
@@ -169,15 +170,15 @@
 <p>This is the fraud consumer&rsquo;s setup and loop, trimmed:</p>
 <div class="hl"><pre><span></span><code><span class="bp">self</span><span class="o">.</span><span class="n">consumer</span> <span class="o">=</span> <span class="n">KafkaConsumer</span><span class="p">(</span>
     <span class="n">config</span><span class="o">.</span><span class="n">KAFKA_TOPIC_TRANSACTIONS</span><span class="p">,</span>
-    <span class="n">group_id</span><span class="o">=</span><span class="s1">&#39;fraud_detection_group&#39;</span><span class="p">,</span>
-    <span class="n">auto_offset_reset</span><span class="o">=</span><span class="s1">&#39;latest&#39;</span><span class="p">,</span>
+    <span class="n">group_id</span><span class="o">=</span><span class="s1">'fraud_detection_group'</span><span class="p">,</span>
+    <span class="n">auto_offset_reset</span><span class="o">=</span><span class="s1">'latest'</span><span class="p">,</span>
     <span class="n">enable_auto_commit</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="n">auto_commit_interval_ms</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span>
     <span class="o">...</span>
 <span class="p">)</span>
 <span class="c1"># in the poll loop</span>
 <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-    <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Error processing message: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error processing message: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 <span class="o">...</span>
 <span class="bp">self</span><span class="o">.</span><span class="n">consumer</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
 </code></pre></div>
