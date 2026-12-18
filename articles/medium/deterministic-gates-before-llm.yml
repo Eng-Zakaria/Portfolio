@@ -1,0 +1,45 @@
+# Medium kit for articles/posts/deterministic-gates-before-llm.md
+# Every number here is taken from the article itself.
+hook:
+  value: "87.8%"
+  label: "retrieval-only pass rate, against 28.4% for the full pipeline"
+
+subtitle: "Plain rules that answer or refuse before any model call, a fact checker for prices and dates, and what a 225-case eval shows."
+
+stats_title: "By the numbers"
+stats_after: "Testing and results"
+stats:
+  - value: "225"
+    label: "eval cases across 20 categories; the runner exits 1 if any fails"
+  - value: "87.8%"
+    label: "retrieval only: 151 of 172 checked cases"
+  - value: "28.4%"
+    label: "full pipeline: 64 of 225 cases"
+  - value: "2 of 25"
+    label: "FAQ direct answers correct end to end; retrieval found 21 of 24"
+
+flow_after: "The gate chain"
+flow:
+  title: "The model only sees what survives the gates"
+  subtitle: "Every early gate can answer or refuse without calling the LLM."
+  caption: "A support turn, from rules to a checked answer"
+  steps:
+    - name: "Rule gates"
+      detail: "Closing, gibberish, injection, merchant, scope, personal and FAQ-topic checks."
+      check: "under 2 ms, no LLM call"
+    - name: "Relevance floor"
+      detail: "Retrieve documents; refuse when the best embedding score is below the strict floor."
+      check: "strict floor 0.45"
+    - name: "Direct answer"
+      detail: "One clear, high-similarity match is rendered from the document, no generation."
+      check: "direct floor 0.55"
+    - name: "Generate"
+      detail: "Only turns that survive reach the model, with the retrieved documents."
+    - name: "Fact check"
+      detail: "Prices, dates, IDs and phones must appear in the turn's facts."
+      check: "one retry, then a minimal reply"
+
+table_captions:
+  1: "The gate chain: what each gate catches and what happens"
+
+medium_tags: [Artificial Intelligence, LLM, Rag, Software Engineering, Python]
