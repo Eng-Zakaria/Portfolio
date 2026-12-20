@@ -4,6 +4,7 @@ date: 2026-11-08
 summary: "How I built a pluggable pipeline that collects public mentions of Waffarha from app stores, Reddit, news and web search, routes Arabic and English text to different sentiment models, and tags each mention by business category."
 tags: [Data Engineering, NLP, Python]
 cover: images/brand-radar-connector-registry/cover.png
+medium: https://eng-zakaria.medium.com/brand-radar-one-file-per-source-and-a-connector-registry-9b73a536417e
 draft: false
 ---
 

@@ -4,6 +4,7 @@ date: 2026-11-08
 summary: "How I built a prototype customer-service agent for Waffarha where the model never writes SQL, never chooses whose data it sees, and cannot move money: a hand-written loop over read-only ClickHouse, with dry-run actions and a safety eval gate."
 tags: [AI Agents, Guardrails, Python]
 cover: images/agent-that-cant-go-rogue/cover.png
+medium: https://eng-zakaria.medium.com/waffy-a-support-agent-that-cant-go-rogue-3ef058cf73c1
 draft: false
 ---
 

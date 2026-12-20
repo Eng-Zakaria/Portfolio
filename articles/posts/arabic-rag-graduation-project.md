@@ -4,6 +4,7 @@ date: 2026-11-08
 summary: "A look at the Django web app my team built around a hosted hadith question-answering model at Helwan University, what it did and didn't do, and which of its gaps I closed later in production RAG at Waffarha."
 tags: [RAG, Arabic NLP, LLM]
 cover: images/arabic-rag-graduation-project/cover.png
+medium: https://eng-zakaria.medium.com/my-graduation-project-arabic-qa-app-and-what-production-taught-me-after-ef318e13ed8e
 draft: false
 ---
 

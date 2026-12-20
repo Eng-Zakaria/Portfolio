@@ -4,6 +4,7 @@ date: 2026-11-08
 summary: "Portfolio CDK stack (API Gateway, 6 Lambdas, DynamoDB, S3, CloudFront), pre-deploy. What the stack defines, the design choices behind it, and the steps before the first deploy."
 tags: [AWS, Serverless, Infrastructure as Code]
 cover: images/aws-serverless-blueprint/cover.png
+medium: https://eng-zakaria.medium.com/a-serverless-task-api-in-aws-cdk-design-before-the-first-deploy-7afc58f67a52
 draft: false
 ---
 

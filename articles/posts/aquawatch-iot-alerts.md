@@ -4,6 +4,7 @@ date: 2026-11-08
 summary: "A fish-farm monitoring prototype with simulated sensors, an Airflow load into TimescaleDB, and a 15-minute alert cooldown per pond and parameter. What the cooldown does, what testing the alert rules showed, and what comes next."
 tags: [IoT, Streaming, Alerting]
 cover: images/aquawatch-iot-alerts/cover.png
+medium: https://eng-zakaria.medium.com/aquawatch-sensor-alerts-with-cooldown-logic-25ca6a3d3540
 draft: false
 ---
 

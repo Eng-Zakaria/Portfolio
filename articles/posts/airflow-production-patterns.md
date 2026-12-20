@@ -4,6 +4,7 @@ date: 2026-11-08
 summary: "How I use Airflow across a production price check at Waffarha, an archived assistant prototype and a portfolio lakehouse: making reruns harmless, watermarks that can lag safely, SCD2 with a content hash, and the lessons I carry between projects."
 tags: [Airflow, Data Pipelines, Data Quality]
 cover: images/airflow-production-patterns/cover.png
+medium: https://eng-zakaria.medium.com/airflow-patterns-that-survive-a-rerun-idempotency-watermarks-scd2-1177e935a497
 draft: false
 ---
 
