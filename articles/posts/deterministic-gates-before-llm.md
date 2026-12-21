@@ -4,6 +4,7 @@ date: 2026-11-08
 summary: "How the Waffarha bilingual support assistant answers or refuses many questions with plain rules before any model call, checks every price and date the model writes, and what a 225-case eval says about where that works and where it doesn't."
 tags: [RAG, Guardrails, Testing]
 cover: images/deterministic-gates-before-llm/cover.png
+medium: https://eng-zakaria.medium.com/deterministic-gates-before-the-llm-9cfe9df575db
 draft: false
 ---
 

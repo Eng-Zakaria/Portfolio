@@ -4,6 +4,7 @@ date: 2026-11-08
 summary: "A v1 ingestion scaffold where each scraped site is a YAML file, a drift check stops the run when selectors stop matching, and one CLI covers setup to scheduling. The gate caught SparkFun's layout change on the first live run; updating the selectors is next."
 tags: [Data Ingestion, Data Quality, Airflow]
 cover: images/config-not-code-ingestion/cover.png
+medium: https://eng-zakaria.medium.com/config-not-code-schema-drift-gates-and-a-cdp-cli-8cfad422c409
 draft: false
 ---
 

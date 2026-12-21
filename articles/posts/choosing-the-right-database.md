@@ -4,6 +4,7 @@ date: 2026-11-08
 summary: "How I choose between relational, columnar, graph, time-series, search and embedded databases, based on where I have used each one, what state that work is in, and the mistakes each one taught me."
 tags: [Databases, SQL, Data Architecture]
 cover: images/choosing-the-right-database/cover.png
+medium: https://eng-zakaria.medium.com/postgresql-mysql-clickhouse-neo4j-influxdb-when-each-wins-0c7522e41523
 draft: false
 ---
 

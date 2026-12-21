@@ -4,6 +4,7 @@ date: 2026-11-08
 summary: "A Python project that generates synthetic loan applications, trains gradient-boosted PD models behind a validation gate, and maps scores to approve/review/decline in FastAPI. The pieces are built; the loop between them is not yet closed."
 tags: [MLOps, Machine Learning, Python]
 cover: images/credit-risk-mlops-loop/cover.png
+medium: https://eng-zakaria.medium.com/a-score-and-decide-credit-risk-pipeline-on-synthetic-data-8053547d7b60
 draft: false
 ---
 
