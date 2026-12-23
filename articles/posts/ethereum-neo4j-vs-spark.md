@@ -4,6 +4,7 @@ date: 2026-11-08
 summary: "An Ethereum forensics prototype with a Bronze/Silver/Gold pipeline, three money-laundering detectors and a Neo4j-vs-Spark timing harness. The harness runs today against local stand-ins, so this post covers the design and what a fair comparison still needs."
 tags: [Graph Databases, Spark, Blockchain]
 cover: images/ethereum-neo4j-vs-spark/cover.png
+medium: https://eng-zakaria.medium.com/neo4j-vs-spark-for-multi-hop-money-flows-building-the-benchmark-harness-first-67c29c026c0f
 draft: false
 ---
 
