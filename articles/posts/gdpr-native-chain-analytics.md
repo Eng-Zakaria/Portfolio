@@ -4,6 +4,7 @@ date: 2026-11-08
 summary: "A privacy layer for Ethereum, Bitcoin and market data: regex PII masking, address truncation, an audit-log table and retention scheduling. What the code implements, the trade-offs, and the next steps to make the controls hold."
 tags: [Data Privacy, Data Governance, Blockchain]
 cover: images/gdpr-native-chain-analytics/cover.png
+medium: https://eng-zakaria.medium.com/masking-on-chain-data-for-gdpr-what-a-privacy-gate-can-and-cant-do-01bdfbfa5187
 draft: false
 ---
 

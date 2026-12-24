@@ -4,6 +4,7 @@ date: 2026-11-08
 summary: "A code-level walkthrough of my Kafka fraud-scoring project: a scikit-learn model behind a consumer and an API, three alert rules, and a 6-hour retraining loop. This post covers what the code does, the three design decisions that shaped it, and the next steps."
 tags: [Streaming, Machine Learning, Kafka]
 cover: images/fraud-scoring-kafka/cover.png
+medium: https://eng-zakaria.medium.com/fraud-scoring-on-kafka-design-alerts-and-next-steps-eac1a352a365
 draft: false
 ---
 

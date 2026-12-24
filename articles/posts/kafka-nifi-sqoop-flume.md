@@ -4,6 +4,7 @@ date: 2026-11-08
 summary: "How I decide between Kafka, Flume, NiFi, Sqoop, RabbitMQ and Debezium for getting data in, based on an NTI Big Data internship and five portfolio pipelines, including the durability settings I now check first."
 tags: [Data Ingestion, Kafka, Streaming]
 cover: images/kafka-nifi-sqoop-flume/cover.png
+medium: https://eng-zakaria.medium.com/choosing-an-ingestion-tool-kafka-nifi-sqoop-or-flume-a63b9b09b8b1
 draft: false
 ---
 

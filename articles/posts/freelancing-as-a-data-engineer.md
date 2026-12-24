@@ -4,6 +4,7 @@ date: 2026-11-09
 summary: "What my freelance client work since January 2026 has taught me about scoping a data job, getting access to client data, handling personal data, and handing over something a client can trust."
 tags: [Career, Freelancing, Data Engineering]
 cover: images/freelancing-as-a-data-engineer/cover.png
+medium: https://eng-zakaria.medium.com/freelancing-as-a-data-engineer-in-cairo-clients-scoping-delivery-019681ebccc6
 draft: false
 ---
 
