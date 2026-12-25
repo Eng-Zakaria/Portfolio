@@ -4,6 +4,7 @@ date: 2026-11-08
 summary: "How a daily pipeline at Waffarha checks voucher prices against partners' own websites, and the three decisions that shape it: a tolerance band, conservative fuzzy-match thresholds, and when to use a headless browser."
 tags: [Data Quality, Web Scraping, Airflow]
 cover: images/partner-price-integrity-check/cover.png
+medium: https://eng-zakaria.medium.com/a-6-stage-price-integrity-check-tolerance-bands-fuzzy-matching-resumable-scraping-1c1c68f0e686
 draft: false
 ---
 

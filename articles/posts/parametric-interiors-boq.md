@@ -4,6 +4,7 @@ date: 2026-11-08
 summary: "How I drive Revit 2026 from JSON specs: one file per interior builds the model through pyRevit, writes an IFC4 copy, and prices a bill of quantities that comes to $156,733 across nine projects."
 tags: [BIM, Python, Automation]
 cover: images/parametric-interiors-boq/cover.png
+medium: https://eng-zakaria.medium.com/ten-interior-specs-one-priced-boq-parametric-revit-generation-from-json-ca42336f1c1a
 draft: false
 ---
 
