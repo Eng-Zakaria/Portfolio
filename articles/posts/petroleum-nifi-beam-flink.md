@@ -4,6 +4,7 @@ date: 2026-11-08
 summary: "A portfolio scaffold that joins synthetic Volve-style well telemetry with EIA and Baker Hughes market feeds through RabbitMQ, NiFi and an Apache Beam job aimed at Flink. The design, what the code does, and what I would finish first."
 tags: [Streaming, Apache Beam, NiFi]
 cover: images/petroleum-nifi-beam-flink/cover.png
+medium: https://eng-zakaria.medium.com/wells-meet-markets-nifi-rabbitmq-and-beam-on-flink-d4624c5df80e
 draft: false
 ---
 

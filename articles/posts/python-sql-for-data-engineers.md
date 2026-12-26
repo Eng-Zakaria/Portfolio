@@ -4,6 +4,7 @@ date: 2026-11-08
 summary: "A practical guide to the SQL and Python patterns I rely on as a data engineer: shrink-then-join CTEs, templates a model can't reshape, keyed upserts, and pandas as a careful reader of messy Excel. With the lessons my own pipelines taught me."
 tags: [SQL, Python, Data Engineering]
 cover: images/python-sql-for-data-engineers/cover.png
+medium: https://eng-zakaria.medium.com/the-python-and-sql-i-actually-use-ctes-join-tuning-pandas-cleansing-c69ddbeb9412
 draft: false
 ---
 

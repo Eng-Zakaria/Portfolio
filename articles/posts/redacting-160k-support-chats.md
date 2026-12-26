@@ -4,6 +4,7 @@ date: 2026-11-08
 summary: "How I turned real Waffarha support conversations into PII-free analytics and a redacted multi-turn SFT dataset of 117,915 resolved chats, and why the first redaction pass was not good enough."
 tags: [Data Privacy, LLM Fine-Tuning, Data Engineering]
 cover: images/redacting-160k-support-chats/cover.png
+medium: https://eng-zakaria.medium.com/from-160-944-support-chats-to-a-redacted-117-915-chat-training-set-what-zero-leaks-takes-e9e794d440ab
 draft: false
 ---
 
